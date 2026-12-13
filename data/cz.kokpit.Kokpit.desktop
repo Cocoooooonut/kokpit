@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Kokpit
+GenericName=Laptop Control Center
+GenericName[cs]=Ovládání notebooku
+Comment=Performance modes, fans, battery and graphics for ASUS laptops
+Comment[cs]=Režimy výkonu, ventilátory, baterie a grafika pro notebooky ASUS
+Exec=kokpit
+Icon=computer-symbolic
+Categories=System;Settings;HardwareSettings;
+Keywords=asus;rog;tuf;fan;battery;gpu;mux;armoury;ventilátor;baterie;
+StartupNotify=true

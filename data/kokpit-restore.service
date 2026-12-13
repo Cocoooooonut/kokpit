@@ -1,0 +1,11 @@
+[Unit]
+Description=Kokpit: restore saved laptop settings (runs once at boot, then exits)
+After=systemd-modules-load.service power-profiles-daemon.service
+ConditionPathExists=/etc/kokpit/state.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/kokpit-helper restore
+
+[Install]
+WantedBy=multi-user.target

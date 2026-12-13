@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Kokpit</vendor>
+  <action id="cz.kokpit.helper">
+    <description>Change laptop hardware settings</description>
+    <description xml:lang="cs">Změnit nastavení hardwaru notebooku</description>
+    <message>Authentication is required to change laptop hardware settings</message>
+    <message xml:lang="cs">Ke změně nastavení hardwaru je potřeba ověření</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/kokpit-helper</annotate>
+  </action>
+  <action id="cz.kokpit.driver">
+    <description>Install or remove NVIDIA drivers</description>
+    <description xml:lang="cs">Instalovat nebo odebrat ovladač NVIDIA</description>
+    <message>Authentication is required to install or remove graphics drivers</message>
+    <message xml:lang="cs">K instalaci nebo odebrání ovladače grafiky je potřeba heslo správce</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/kokpit-driver-helper</annotate>
+  </action>
+</policyconfig>
