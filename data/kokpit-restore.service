@@ -1,5 +1,8 @@
 [Unit]
 Description=Kokpit: restore saved laptop settings (runs once at boot, then exits)
+# power-profiles-daemon restores its own last profile when it starts, and the firmware drops
+# custom fan curves on every profile change, so Kokpit runs after it. power-profiles-daemon
+# itself starts after multi-user.target, hence graphical.target below (a cycle otherwise).
 After=systemd-modules-load.service power-profiles-daemon.service
 ConditionPathExists=/etc/kokpit/state.json
 
@@ -8,4 +11,4 @@ Type=oneshot
 ExecStart=/usr/local/libexec/kokpit-helper restore
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=graphical.target
