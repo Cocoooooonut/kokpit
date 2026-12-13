@@ -18,6 +18,7 @@ PROFILE_NAMES = {
     "performance": (_("Performance"), _("Full performance for games and rendering, louder fans.")),
 }
 FAN_NAMES = {"cpu": _("CPU fan"), "gpu": _("GPU fan"), "mid": _("Middle fan")}
+FAN_SHORT = {"cpu": _("CPU"), "gpu": _("GPU"), "mid": _("Middle")}  # tabs on the Fans page
 
 
 def _read(path, default=None):

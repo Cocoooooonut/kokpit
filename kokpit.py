@@ -290,8 +290,11 @@ class FanCurve(Gtk.DrawingArea):
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Kokpit", default_width=1000,
-                         default_height=int(os.environ.get("KOKPIT_HEIGHT", 760)))
+        # With breakpoints the window must state its minimum size itself (GNOME HIG: 360 × 294),
+        # otherwise it can be made narrower than its content and the content gets cut off.
+        super().__init__(application=app, title="Kokpit", default_width=int(os.environ.get("KOKPIT_WIDTH", 1000)),
+                         default_height=int(os.environ.get("KOKPIT_HEIGHT", 760)),
+                         width_request=360, height_request=294)
         self.updating = False
         self.reapplied_for = None
         self.mux_at_start = hw.wmi("gpu_mux_mode")
@@ -333,7 +336,7 @@ class Window(Adw.ApplicationWindow):
         narrow.add_setter(header, "title-widget", Gtk.Label(label="Kokpit", css_classes=["title"]))
         narrow.add_setter(bar, "reveal", True)
         middle = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 860sp"))
-        for bp in (narrow, middle):
+        for bp in (middle, narrow):  # when several match, libadwaita applies the last one added
             for box in self.column_boxes:
                 bp.add_setter(box, "orientation", Gtk.Orientation.VERTICAL)
             self.add_breakpoint(bp)
@@ -501,11 +504,15 @@ class Window(Adw.ApplicationWindow):
         self.curve_group = group(_("Curves"), _("Drag a point and let go: the change applies right away."))
         self.curve_group.set_header_suffix(self.fan_menu_button())
 
-        self.fan_buttons = {}
-        tabs = Gtk.Box(css_classes=["linked"], halign=Gtk.Align.CENTER, margin_top=12)
+        self.fan_buttons, self.fan_rpm = {}, {}
+        tabs = Gtk.Box(css_classes=["linked"], halign=Gtk.Align.CENTER, margin_top=12, homogeneous=True)
         first = None
         for f in self.fan_ids:
-            b = Gtk.ToggleButton(label=hw.FAN_NAMES[f], group=first)
+            inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_start=6, margin_end=6)
+            inner.append(Gtk.Label(label=hw.FAN_SHORT[f], css_classes=["heading"]))
+            self.fan_rpm[f] = Gtk.Label(css_classes=["caption", "numeric", "dim-label"])
+            inner.append(self.fan_rpm[f])
+            b = Gtk.ToggleButton(child=inner, group=first, tooltip_text=hw.FAN_NAMES[f])
             first = first or b
             b.connect("toggled", lambda b, f=f: b.get_active() and self.show_fan(f))
             self.fan_buttons[f] = b
@@ -1403,10 +1410,9 @@ class Window(Adw.ApplicationWindow):
         if hasattr(self, "curve"):
             self.curve.temp = s["temps"].get("cpu") if self.sel_fan_id == "cpu" else None
             self.curve.queue_draw()
-            for f, btn in self.fan_buttons.items():
+            for f, lbl in self.fan_rpm.items():
                 rpm = s["fans"].get(f)
-                btn.set_label(f"{hw.FAN_NAMES[f]} · " + _("{rpm} RPM").format(rpm=rpm) if rpm is not None
-                              else hw.FAN_NAMES[f])
+                lbl.set_label(_("{rpm} RPM").format(rpm=rpm) if rpm is not None else "")
         self.refresh_gpu()
         self.reapply_curves(prof)
         return True
