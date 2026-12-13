@@ -174,7 +174,12 @@ class FanCurve(Gtk.DrawingArea):
 
     def _draw(self, area, cr, w, h):
         fg = self.get_color()
-        accent = Adw.StyleManager.get_default().get_accent_color_rgba()
+        sm = Adw.StyleManager.get_default()
+        if hasattr(sm, "get_accent_color_rgba"):  # libadwaita 1.6+
+            accent = sm.get_accent_color_rgba()
+        else:
+            accent = Gdk.RGBA()
+            accent.parse("#3584e4")
         alpha = 1 if self.get_sensitive() else .35
         cr.set_line_width(1)
         cr.set_font_size(10)
@@ -607,7 +612,13 @@ class Window(Adw.ApplicationWindow):
             g.add(self.egpu)
         page.add(g)
         if hw.nvidia_pci() or hw.wmi("dgpu_disable") == 1:
-            page.add(self.group_drivers())
+            if hw.driver_manager_supported():
+                page.add(self.group_drivers())
+            else:
+                g = self.group("Ovladač NVIDIA")
+                g.add(Adw.ActionRow(title="Správa ovladačů zatím funguje jen na Debianu 13",
+                                    subtitle="Na jiných distribucích nainstaluj ovladač jejich vlastním nástrojem."))
+                page.add(g)
         return page
 
     # ---------- ovladače NVIDIA ----------

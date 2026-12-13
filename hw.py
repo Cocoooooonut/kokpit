@@ -198,6 +198,20 @@ def _pkg_version(name):
     return parts[1] if r.returncode == 0 and parts[:1] == ["ii"] else None
 
 
+def os_release():
+    out = {}
+    for line in (_read(ROOT + "/etc/os-release", "") or "").splitlines():
+        k, _, v = line.partition("=")
+        out[k] = v.strip('"')
+    return out
+
+
+def driver_manager_supported():
+    """Repozitář NVIDIE i balíčky jsou napsané pro Debian 13 – jinde by mohly rozbít systém."""
+    r = os_release()
+    return r.get("ID") == "debian" and r.get("VERSION_ID") == "13"
+
+
 def driver_status():
     """Co je nainstalované a co je opravdu načtené v jádře."""
     if os.path.exists(ROOT + "/sys/module/nvidia"):

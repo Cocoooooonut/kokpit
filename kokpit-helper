@@ -275,11 +275,17 @@ def setup_nvidia_repo(branch):
             with urllib.request.urlopen(NV_KEYRING_DEB, timeout=60) as r, open(deb, "wb") as f:
                 shutil.copyfileobj(r, f)
             sh("dpkg", "-i", deb)
+    # apt bere první pravidlo, které na balíček sedí, a verzi umí připíchnout jen se vzorem jmen
+    # (ne s „Package: *“). Balíčky ovladače: buď jedna větev, nebo vždy verze od NVIDIE
+    # (firmware-nvidia-gsp a libxnvctrl0 má i Debian, ale ve starší verzi). Zbytek repozitáře
+    # NVIDIE (CUDA apod.) jen na vyžádání.
+    driver_pkgs = ("/^(nvidia-|libnvidia|libxnvctrl|firmware-nvidia-gsp|libcuda|libnvcuvid|libnvoptix|"
+                   "xserver-xorg-video-nvidia|libegl-nvidia|libgl1-nvidia|libgles-nvidia|libglx-nvidia)/")
+    pin = f"version {branch}.*\nPin-Priority: 1001" if branch else \
+        "origin developer.download.nvidia.com\nPin-Priority: 600"
     with open(NV_PIN, "w") as f:
-        # Z repozitáře NVIDIE jen to, o co si řekneme (žádné nečekané CUDA balíčky)…
-        f.write("Package: *\nPin: origin developer.download.nvidia.com\nPin-Priority: 100\n\n")
-        if branch:  # …a případně jen jedna větev ovladače, aby nás aktualizace nepřehodila jinam.
-            f.write(f"Package: *\nPin: version {branch}.*\nPin-Priority: 1001\n")
+        f.write(f"Package: {driver_pkgs}\nPin: {pin}\n\n"
+                "Package: *\nPin: origin developer.download.nvidia.com\nPin-Priority: 100\n")
 
 
 def enable_debian_nonfree():
@@ -293,7 +299,14 @@ def enable_debian_nonfree():
     write(path, new)
 
 
+def check_debian13():
+    rel = dict(l.split("=", 1) for l in read("/etc/os-release").splitlines() if "=" in l)
+    if rel.get("ID", "").strip('"') != "debian" or rel.get("VERSION_ID", "").strip('"') != "13":
+        die("Správa ovladačů je zatím jen pro Debian 13.")
+
+
 def driver_install(choice):
+    check_debian13()
     step(f"Instaluji: {choice}")
     purge_nvidia()
     if choice in ("nvidia-595", "nvidia-latest"):
