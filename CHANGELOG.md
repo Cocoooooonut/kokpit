@@ -3,7 +3,7 @@
 Versions follow [Semantic Versioning](https://semver.org/). Until 1.0, a minor version (0.x) may change
 command names or file formats; such changes are listed here.
 
-## Unreleased (0.2.0)
+## 0.2.0 (2026-12-13)
 
 - Wide windows use two columns instead of one narrow strip in the middle.
 - New Display page: refresh rate, HDR (when the panel supports it), Mini-LED local dimming

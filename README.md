@@ -124,8 +124,8 @@ should work as long as the kernel exposes the same interfaces. Reports are welco
 Download the latest release and run the installer:
 
 ```sh
-curl -L https://github.com/Cocoooooonut/kokpit/archive/refs/tags/v0.1.0.tar.gz | tar xz
-cd kokpit-0.1.0
+curl -L https://github.com/Cocoooooonut/kokpit/archive/refs/tags/v0.2.0.tar.gz | tar xz
+cd kokpit-0.2.0
 sudo ./install.sh
 ```
 

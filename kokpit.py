@@ -20,7 +20,7 @@ from i18n import _  # noqa: E402
 import hw  # noqa: E402
 
 APP_ID = "cz.kokpit.Kokpit"
-VERSION = "0.2.0-dev"
+VERSION = "0.2.0"
 
 
 # ======================= command line =======================
