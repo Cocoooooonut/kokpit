@@ -392,7 +392,6 @@ def kbd_brightness():
 
 def tablet_changed(on):
     """Apply the tablet actions when folded, undo them when unfolded."""
-    print("tablet mode on" if on else "tablet mode off", flush=True)  # shows in the journal
     st = load_state()
     cfg = st.get("tablet", {})
     if on:
