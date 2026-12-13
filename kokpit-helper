@@ -8,6 +8,8 @@ Usage:
   kokpit-helper [--lang CODE] set KEY VALUE [--no-save]
   kokpit-helper [--lang CODE] fan-curve PROFILE FAN JSON   (JSON: {"enabled":bool,"points":[[t,p]*8]})
   kokpit-helper [--lang CODE] fan-reset PROFILE FAN
+  kokpit-helper [--lang CODE] aura MODE RRGGBB SPEED       (MODE: static|breathe|pulse|cycle|wave)
+  kokpit-helper [--lang CODE] aura-power BOOT AWAKE SLEEP SHUTDOWN   (each 0 or 1)
   kokpit-helper restore                                    (run by systemd at boot)
   kokpit-driver-helper [--lang CODE] driver nvidia-595|nvidia-latest|nvk|debian-550
   kokpit-driver-helper [--lang CODE] driver-remove
@@ -151,6 +153,68 @@ def set_dgpu_disable(v):
         write(ROOT + "/sys/bus/pci/rescan", 1)
 
 
+def set_mini_led(v):
+    path = WMI + "/available_mini_led_mode"
+    allowed = read(path).split() if os.path.exists(path) else ["0", "1"]
+    if str(v) not in allowed:
+        die(_("Mini-LED mode must be one of: {choices}").format(choices=", ".join(allowed)))
+    write(WMI + "/mini_led_mode", v)
+
+
+# ---------- keyboard lighting (Aura over USB HID, report 0x5d) ----------
+
+AURA_PRODUCTS = ("1854", "1866", "1869", "18c6", "19b6", "1a30")
+AURA_MODES = {"static": 0, "breathe": 1, "cycle": 2, "wave": 3, "pulse": 10}
+AURA_SPEEDS = {"low": 0xe1, "med": 0xeb, "high": 0xf5}
+
+
+def aura_device():
+    for h in sorted(glob.glob(ROOT + "/sys/class/hidraw/hidraw*")):
+        hid_id = ""
+        for line in read(h + "/device/uevent").splitlines():
+            if line.startswith("HID_ID="):
+                hid_id = line[7:].lower()
+        parts = hid_id.split(":")
+        if len(parts) != 3 or parts[1][-4:] != "0b05" or parts[2][-4:] not in AURA_PRODUCTS:
+            continue
+        with open(h + "/device/report_descriptor", "rb") as f:
+            if b"\x85\x5d" in f.read():
+                return "/dev/" + os.path.basename(h), parts[2][-4:]
+    die(_("No ASUS RGB keyboard found"))
+
+
+def aura_write(*packets):
+    dev, _product = aura_device()
+    fd = os.open(dev, os.O_WRONLY)
+    try:
+        for p in packets:
+            os.write(fd, bytes(p).ljust(64, b"\0"))  # the 0x5d output report is 64 bytes
+    finally:
+        os.close(fd)
+
+
+def aura_effect(mode, colour, speed):
+    if mode not in AURA_MODES:
+        die(_("Unknown lighting effect: {mode}").format(mode=mode))
+    if speed not in AURA_SPEEDS:
+        die(_("Speed must be low, med or high"))
+    if not re.fullmatch(r"[0-9a-fA-F]{6}", colour):
+        die(_("Colour must be RRGGBB"))
+    r, g, b = bytes.fromhex(colour)
+    effect = [0x5d, 0xb3, 0, AURA_MODES[mode], r, g, b, AURA_SPEEDS[speed], 0, 0, 0, 0, 0]
+    aura_write(effect, [0x5d, 0xb5], [0x5d, 0xb4])  # effect, set, apply (keyboard keeps it)
+
+
+def aura_power(boot, awake, sleep, shutdown):
+    _dev, product = aura_device()
+    if product not in ("18c6", "19b6", "1a30"):
+        die(_("This keyboard doesn't support lighting per power state"))
+    flags = [as_int(v, 0, 1) for v in (boot, awake, sleep, shutdown)]
+    # Keyboard bits 1, 3, 5, 7 of the first byte; all other zones (logo, light bar, lid) stay on.
+    kbd = sum(on << bit for on, bit in zip(flags, (1, 3, 5, 7)))
+    aura_write([0x5d, 0xbd, 0x01, 0x55 | kbd, 0xff, 0xff, 0xff])
+
+
 SETTERS = {
     "profile": set_profile,
     "charge_limit": set_charge_limit,
@@ -162,9 +226,10 @@ SETTERS = {
     "dgpu_disable": set_dgpu_disable,
     "nv_dynamic_boost": lambda v: write(WMI + "/nv_dynamic_boost", as_int(v, 5, 25)),
     "nv_temp_target": lambda v: write(WMI + "/nv_temp_target", as_int(v, 75, 87)),
+    "mini_led_mode": lambda v: set_mini_led(v),
 }
 # Restored at boot (the firmware remembers MUX, Eco and boot sound itself). Order matters.
-RESTORE_ORDER = ["profile", "charge_limit", "kbd_brightness", "panel_od",
+RESTORE_ORDER = ["profile", "charge_limit", "kbd_brightness", "panel_od", "mini_led_mode",
                  "nv_dynamic_boost", "nv_temp_target"]
 
 
@@ -411,6 +476,16 @@ def main(argv):
         d = curve_dir()
         if d and profile == current_profile():
             write(f"{d}/pwm{FANS[fan]}_enable", 2)
+    elif cmd == "aura" and len(argv) == 4:
+        aura_effect(*argv[1:])
+        st = load_state()
+        st["aura"] = {"mode": argv[1], "colour": argv[2].lower(), "speed": argv[3]}
+        save_state(st)
+    elif cmd == "aura-power" and len(argv) == 5:
+        aura_power(*argv[1:])
+        st = load_state()
+        st["aura_power"] = dict(zip(("boot", "awake", "sleep", "shutdown"), (int(v) for v in argv[1:])))
+        save_state(st)
     elif cmd in ("driver", "driver-remove") and not DRIVER_MODE:
         die(_("Drivers can only be installed by kokpit-driver-helper (requires the admin password)."))
     elif cmd == "driver" and len(argv) == 2 and argv[1] in DRIVERS:

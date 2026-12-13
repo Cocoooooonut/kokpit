@@ -34,12 +34,16 @@ def chosen_language():
     return load_settings().get("language", "")
 
 
-def set_language(code):
+def save_setting(key, value):
     s = load_settings()
-    s["language"] = code
+    s[key] = value
     os.makedirs(os.path.dirname(_CONFIG), exist_ok=True)
     with open(_CONFIG, "w") as f:
         json.dump(s, f, indent=2)
+
+
+def set_language(code):
+    save_setting("language", code)
 
 
 def effective_language():

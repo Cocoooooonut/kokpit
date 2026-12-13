@@ -67,3 +67,19 @@ def remove(path):
     s = _item(path)
     for k in ("name", "command", "binding"):
         s.reset(k)
+
+
+# The ROG key (KEY_PROG1 in the kernel's hid-asus and asus-wmi drivers, XF86Launch1 in GNOME)
+# opens Armoury Crate on Windows. Kokpit does the same, once, unless the user already uses the key.
+ROG_KEY = "XF86Launch1"
+
+
+def ensure_rog_key():
+    import i18n
+    if i18n.load_settings().get("rog_key_default") or not available():
+        return False
+    used = any(_item(p).get_string("binding") == ROG_KEY for p in _base().get_strv("custom-keybindings"))
+    if not used:
+        add(ROG_KEY, "kokpit")
+    i18n.save_setting("rog_key_default", True)
+    return not used

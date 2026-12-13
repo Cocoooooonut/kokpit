@@ -90,6 +90,73 @@ def kbd():
     return {"value": _int(led + "/brightness", 0), "max": _int(led + "/max_brightness", 3)}
 
 
+# ---------- keyboard lighting (Aura) ----------
+# ROG keyboards with an RGB backlight are driven over USB HID (report 0x5d) by the
+# "N-KEY Device". Protocol as documented by the asusctl project.
+
+AURA_PRODUCTS = ("1854", "1866", "1869", "18c6", "19b6", "1a30")
+AURA_MODES = [
+    ("static", _("Static")),
+    ("breathe", _("Breathing")),
+    ("pulse", _("Pulse")),
+    ("cycle", _("Colour cycle")),
+    ("wave", _("Rainbow wave")),
+]
+AURA_SPEEDS = [("low", _("Slow")), ("med", _("Medium")), ("high", _("Fast"))]
+AURA_POWER = [  # (key, title, subtitle)
+    ("boot", _("While starting up"), None),
+    ("awake", _("While on"), None),
+    ("sleep", _("While asleep"), _("Uses a little battery")),
+    ("shutdown", _("While shutting down"), None),
+]
+
+
+def aura_hidraw():
+    """The hidraw node of an ASUS RGB keyboard, or None (no root needed to find it)."""
+    for h in sorted(glob.glob(ROOT + "/sys/class/hidraw/hidraw*")):
+        hid_id = ""
+        for line in (_read(h + "/device/uevent", "") or "").splitlines():
+            if line.startswith("HID_ID="):
+                hid_id = line[7:].lower()
+        parts = hid_id.split(":")
+        if len(parts) != 3 or parts[1][-4:] != "0b05" or parts[2][-4:] not in AURA_PRODUCTS:
+            continue
+        try:
+            with open(h + "/device/report_descriptor", "rb") as f:
+                if b"\x85\x5d" in f.read():
+                    return "/dev/" + os.path.basename(h)
+        except OSError:
+            pass
+    return None
+
+
+def aura_power_supported():
+    """Lighting per power state uses a newer packet layout (2021+ keyboards)."""
+    dev = aura_hidraw()
+    if not dev:
+        return False
+    hid_id = _read(f"{ROOT}/sys/class/hidraw/{os.path.basename(dev)}/device/uevent", "") or ""
+    return any(p in hid_id.lower() for p in ("000018c6", "000019b6", "00001a30"))
+
+
+def mini_led_modes():
+    """Mini-LED local dimming modes the firmware offers, e.g. [0, 1, 2], or None."""
+    if wmi("mini_led_mode") is None:
+        return None
+    avail = _read(WMI + "/available_mini_led_mode")
+    try:
+        return [int(v) for v in avail.split()] if avail else [0, 1]
+    except ValueError:
+        return [0, 1]
+
+
+MINI_LED_NAMES = {
+    0: (_("Off"), _("One backlight zone, like a regular display")),
+    1: (_("Multi-zone"), _("Hundreds of zones dim separately: deep blacks, best for HDR")),
+    2: (_("Multi-zone strong"), _("Stronger dimming, more contrast, more visible halos")),
+}
+
+
 def nvidia_pci():
     for dev in glob.glob(ROOT + "/sys/bus/pci/devices/*"):
         if _read(dev + "/vendor") == "0x10de" and (_read(dev + "/class") or "").startswith("0x03"):

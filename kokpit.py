@@ -20,7 +20,7 @@ from i18n import _  # noqa: E402
 import hw  # noqa: E402
 
 APP_ID = "cz.kokpit.Kokpit"
-VERSION = "0.1.0"
+VERSION = "0.2.0-dev"
 
 
 # ======================= command line =======================
@@ -120,7 +120,8 @@ if len(sys.argv) > 1 and (not sys.argv[1].startswith("-") or sys.argv[1] == "--v
 import gi  # noqa: E402
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk  # noqa: E402
+import display  # noqa: E402
 import keys  # noqa: E402
 
 PRESETS = {
@@ -147,23 +148,57 @@ def radio_row(title, subtitle, group_with):
     return row, chk
 
 
+def group(title=None, desc=None):
+    return Adw.PreferencesGroup(title=title or "", description=desc)
+
+
+class Page(Gtk.ScrolledWindow):
+    """Like Adw.PreferencesPage, but wide windows get two columns instead of one narrow strip."""
+
+    def __init__(self, window, description=None):
+        super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True)
+        self.window = window
+        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24,
+                            margin_top=24, margin_bottom=24, margin_start=12, margin_end=12)
+        if description:
+            self.body.append(Gtk.Label(label=description, wrap=True, css_classes=["dim-label"]))
+        self.set_child(Adw.Clamp(maximum_size=1180, tightening_threshold=900, child=self.body))
+
+    def add(self, widget):
+        """A full-width group."""
+        self.body.append(widget)
+
+    def columns(self, left, right):
+        """Two lists of groups side by side; one column on narrow windows."""
+        row = Gtk.Box(spacing=24, homogeneous=True)
+        for groups in (left, right):
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24, valign=Gtk.Align.START)
+            for g in groups:
+                if g is not None:
+                    col.append(g)
+            row.append(col)
+        self.window.column_boxes.append(row)
+        self.body.append(row)
+
+
 class FanCurve(Gtk.DrawingArea):
-    """Fan curve graph with draggable points. Colours come from the system theme."""
+    """Fan curve graph with draggable points. Other fans are drawn faded. Colours come from the theme."""
     TMIN, TMAX = 20, 110
     PAD = 36
 
-    def __init__(self, on_change):
-        super().__init__(content_height=280, hexpand=True, margin_top=12, margin_bottom=12,
+    def __init__(self, on_change, on_commit):
+        super().__init__(content_height=300, hexpand=True, margin_top=12, margin_bottom=12,
                          margin_start=12, margin_end=12)
         self.points = [list(p) for p in PRESETS["balanced"]]
+        self.others = []
         self.temp = None
         self.drag = None
-        self.on_change = on_change
+        self.on_change, self.on_commit = on_change, on_commit
         self.set_draw_func(self._draw)
         g = Gtk.GestureDrag()
         g.connect("drag-begin", self._begin)
         g.connect("drag-update", self._update)
-        g.connect("drag-end", lambda *a: setattr(self, "drag", None))
+        g.connect("drag-end", self._end)
         self.add_controller(g)
 
     def _xy(self, t, p, w, h):
@@ -175,7 +210,7 @@ class FanCurve(Gtk.DrawingArea):
         dist = [((px - x) ** 2 + (py - y) ** 2, i)
                 for i, (px, py) in enumerate(self._xy(t, p, w, h) for t, p in self.points)]
         d, i = min(dist)
-        self.drag = (i, x, y) if d < 400 else None
+        self.drag = (i, x, y) if d < 600 else None  # generous target for touchscreens
 
     def _update(self, g, dx, dy):
         if self.drag is None:
@@ -190,6 +225,12 @@ class FanCurve(Gtk.DrawingArea):
         self.queue_draw()
         self.on_change()
 
+    def _end(self, *a):
+        if self.drag is not None:
+            self.drag = None
+            self.queue_draw()
+            self.on_commit()
+
     def _draw(self, area, cr, w, h):
         fg = self.get_color()
         sm = Adw.StyleManager.get_default()
@@ -200,7 +241,7 @@ class FanCurve(Gtk.DrawingArea):
             accent.parse("#3584e4")
         alpha = 1 if self.get_sensitive() else .35
         cr.set_line_width(1)
-        cr.set_font_size(10)
+        cr.set_font_size(11)
         for t in range(30, 111, 10):
             x = self._xy(t, 0, w, h)[0]
             cr.set_source_rgba(fg.red, fg.green, fg.blue, .08)
@@ -217,25 +258,40 @@ class FanCurve(Gtk.DrawingArea):
             x = self._xy(self.temp, 0, w, h)[0]
             cr.set_source_rgba(fg.red, fg.green, fg.blue, .5)
             cr.set_dash([3, 3]); cr.move_to(x, self.PAD); cr.line_to(x, h - self.PAD); cr.stroke(); cr.set_dash([])
-            cr.move_to(x + 4, self.PAD - 4); cr.show_text(f"{self.temp:.0f} °C")
+            cr.move_to(x + 4, self.PAD - 6); cr.show_text(f"{self.temp:.0f} °C")
+        # other fans, faded
+        cr.set_line_width(1.5)
+        for pts in self.others:
+            cr.set_source_rgba(fg.red, fg.green, fg.blue, .25 * alpha)
+            for i, (t, p) in enumerate(pts):
+                cr.line_to(*self._xy(t, p, w, h)) if i else cr.move_to(*self._xy(t, p, w, h))
+            cr.stroke()
+        # the fan being edited
         cr.set_source_rgba(accent.red, accent.green, accent.blue, alpha)
-        cr.set_line_width(2)
+        cr.set_line_width(2.5)
         for i, (t, p) in enumerate(self.points):
             cr.line_to(*self._xy(t, p, w, h)) if i else cr.move_to(*self._xy(t, p, w, h))
         cr.stroke()
         for t, p in self.points:
-            cr.arc(*self._xy(t, p, w, h), 5, 0, 6.3)
+            cr.arc(*self._xy(t, p, w, h), 6, 0, 6.3)
             cr.fill()
+        if self.drag is not None:  # value of the point being dragged
+            t, p = self.points[self.drag[0]]
+            x, y = self._xy(t, p, w, h)
+            cr.set_source_rgba(fg.red, fg.green, fg.blue, .9)
+            cr.move_to(min(x + 10, w - 90), max(y - 12, 14))
+            cr.show_text(f"{t} °C · {round(p / 2.55)} %")
 
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Kokpit", default_width=760,
-                         default_height=int(os.environ.get("KOKPIT_HEIGHT", 720)))
+        super().__init__(application=app, title="Kokpit", default_width=1000,
+                         default_height=int(os.environ.get("KOKPIT_HEIGHT", 760)))
         self.updating = False
         self.reapplied_for = None
         self.mux_at_start = hw.wmi("gpu_mux_mode")
         self.timers = {}
+        self.column_boxes = []
 
         stack = Adw.ViewStack()
         switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE)
@@ -257,29 +313,39 @@ class Window(Adw.ApplicationWindow):
         self.toasts = Adw.ToastOverlay(child=tv)
         self.set_content(self.toasts)
 
-        bp = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 550sp"))
-        bp.add_setter(header, "title-widget", Gtk.Label(label="Kokpit", css_classes=["title"]))
-        bp.add_setter(bar, "reveal", True)
-        self.add_breakpoint(bp)
-
         stack.add_titled_with_icon(self.page_overview(), "overview", _("Overview"), "speedometer-symbolic")
         if hw.fan_curve_supported():
             stack.add_titled_with_icon(self.page_fans(), "fans", _("Fans"), "weather-windy-symbolic")
         if hw.nvidia_pci() or hw.wmi("dgpu_disable") is not None:
             stack.add_titled_with_icon(self.page_gpu(), "graphics", _("Graphics"), "video-display-symbolic")
+        stack.add_titled_with_icon(self.page_display(), "display", _("Display"), "display-brightness-symbolic")
         stack.add_titled_with_icon(self.page_system(), "device", _("Device"), "preferences-system-symbolic")
         if os.environ.get("KOKPIT_PAGE"):
             stack.set_visible_child_name(os.environ["KOKPIT_PAGE"])
+
+        # Narrow window: one column, and the page switcher moves to the bottom.
+        narrow = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 600sp"))
+        narrow.add_setter(header, "title-widget", Gtk.Label(label="Kokpit", css_classes=["title"]))
+        narrow.add_setter(bar, "reveal", True)
+        middle = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 860sp"))
+        for bp in (narrow, middle):
+            for box in self.column_boxes:
+                bp.add_setter(box, "orientation", Gtk.Orientation.VERTICAL)
+            self.add_breakpoint(bp)
 
         self.refresh()
         GLib.timeout_add_seconds(2, self.refresh)
 
     # ---------- helpers ----------
 
-    def toast(self, text):
-        self.toasts.add_toast(Adw.Toast(title=text, timeout=3))
+    def toast(self, text, undo=None):
+        t = Adw.Toast(title=text, timeout=4 if undo else 3)
+        if undo:
+            t.set_button_label(_("Undo"))
+            t.connect("button-clicked", lambda *a: undo())
+        self.toasts.add_toast(t)
 
-    def helper(self, *args, ok_msg=None, done=None):
+    def helper(self, *args, ok_msg=None, done=None, undo=None):
         try:
             proc = Gio.Subprocess.new(hw.helper_argv(*args),
                                       Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
@@ -291,7 +357,7 @@ class Window(Adw.ApplicationWindow):
             out, err = p.communicate_utf8_finish(res)[1:]
             ok = p.get_successful()
             if ok and ok_msg:
-                self.toast(ok_msg)
+                self.toast(ok_msg, undo)
             elif not ok:
                 lines = (err or out or "").strip().splitlines()
                 self.toast(lines[-1] if lines else _("The change could not be applied"))
@@ -301,7 +367,7 @@ class Window(Adw.ApplicationWindow):
         proc.communicate_utf8_async(None, None, finished)
 
     def debounce(self, key, ms, fn):
-        """Spin buttons and sliders: write only after a short pause, not on every step."""
+        """Spin buttons, sliders, dragging: write only after a short pause, not on every step."""
         if self.timers.get(key):
             GLib.source_remove(self.timers[key])
 
@@ -311,16 +377,12 @@ class Window(Adw.ApplicationWindow):
             return False
         self.timers[key] = GLib.timeout_add(ms, go)
 
-    @staticmethod
-    def group(title, desc=None):
-        return Adw.PreferencesGroup(title=title, description=desc)
-
     # ---------- Overview ----------
 
     def page_overview(self):
-        page = Adw.PreferencesPage(description=hw.model())
+        page = Page(self, hw.model())
 
-        g = self.group(_("Performance mode"), _("Fn+F5 and the GNOME battery menu switch the same modes."))
+        g = group(_("Performance mode"), _("Fn+F5 and the GNOME battery menu switch the same modes."))
         self.profile_chk = {}
         first = None
         for p in hw.profiles():
@@ -330,12 +392,13 @@ class Window(Adw.ApplicationWindow):
             chk.connect("toggled", self.on_profile, p)
             self.profile_chk[p] = chk
             g.add(row)
-        page.add(g)
+        left = [g]
 
         self.limit_row = None
+        right = []
         b = hw.battery()
         if b:
-            g = self.group(_("Battery"))
+            g = group(_("Battery"))
             self.bat_row = Adw.ActionRow(title=_("Status"))
             self.bat_lbl = value_label()
             self.bat_row.add_suffix(self.bat_lbl)
@@ -360,9 +423,9 @@ class Window(Adw.ApplicationWindow):
                     ok_msg=_("Charging to 100 % until the next reboot")))
                 once.add_suffix(self.once_btn)
                 g.add(once)
-            page.add(g)
+            left.append(g)
 
-        g = self.group(_("Sensors"))
+        g = group(_("Sensors"))
         self.sensor_lbl = {}
         s = hw.sensors()
         rows = [("cpu", _("CPU")), ("igpu", _("Integrated GPU"))]
@@ -373,7 +436,8 @@ class Window(Adw.ApplicationWindow):
                 self.sensor_lbl[key] = value_label()
                 r.add_suffix(self.sensor_lbl[key])
                 g.add(r)
-        page.add(g)
+        right.append(g)
+        page.columns(left, right)
         return page
 
     def on_profile(self, chk, p):
@@ -390,6 +454,8 @@ class Window(Adw.ApplicationWindow):
             "set", "charge_limit", str(v), ok_msg=_("The battery will charge up to {limit} %").format(limit=v)))
 
     # ---------- Fans ----------
+    # One switch per mode (custom curves on/off for all fans), one graph that shows every fan,
+    # changes apply as soon as you let go of a point, with Undo in the notification.
 
     SLOTS_FILE = os.path.join(GLib.get_user_config_dir(), "kokpit", "slots.json")
 
@@ -408,161 +474,193 @@ class Window(Adw.ApplicationWindow):
             json.dump(slots, f, indent=2, ensure_ascii=False)
 
     def page_fans(self):
-        page = Adw.PreferencesPage()
-        g = self.group(_("Fans"), _("Each performance mode has its own curves. Kokpit loads them again "
-                                    "after a mode change and restores them after a reboot."))
+        page = Page(self)
         self.fan_profile_ids = hw.profiles()
-        self.fan_profile = Adw.ComboRow(title=_("Mode"), model=Gtk.StringList.new(
-            [hw.PROFILE_NAMES.get(p, (p,))[0] for p in self.fan_profile_ids]))
+        self.fan_ids = [f for f in ("cpu", "gpu", "mid") if hw.fan_curve_live(f)[0]]
+
+        g = group(_("Fan control"))
+        self.fan_profile = Adw.ComboRow(title=_("Performance mode"),
+                                        subtitle=_("Each mode has its own curves"),
+                                        model=Gtk.StringList.new(
+                                            [hw.PROFILE_NAMES.get(p, (p,))[0] for p in self.fan_profile_ids]))
         if hw.profile() in self.fan_profile_ids:
             self.fan_profile.set_selected(self.fan_profile_ids.index(hw.profile()))
         self.fan_profile.connect("notify::selected", lambda *a: self.load_profile_curves())
         g.add(self.fan_profile)
-
-        self.fan_ids = [f for f in ("cpu", "gpu", "mid") if hw.fan_curve_live(f)[0]]
-        self.fan_choice = Adw.ComboRow(title=_("Fan"), model=Gtk.StringList.new(
-            [hw.FAN_NAMES[f] for f in self.fan_ids]))
-        self.fan_choice.connect("notify::selected", lambda *a: self.show_fan())
-        g.add(self.fan_choice)
-
-        self.fan_enabled = Adw.SwitchRow(title=_("Custom curve"),
-                                         subtitle=_("Off: the firmware controls the fan with its factory curve"))
+        self.fan_enabled = Adw.SwitchRow(title=_("Custom fan curves"),
+                                         subtitle=_("Off: the firmware controls the fans with its factory curves"))
         self.fan_enabled.connect("notify::active", self.on_fan_switch)
         g.add(self.fan_enabled)
         page.add(g)
 
-        g = self.group(_("Curve"), _("Drag the points. The dashed line is the current CPU temperature."))
-        self.preset_row = Adw.ComboRow(title=_("Preset or slot"))
-        self.preset_row.connect("notify::selected", self.on_preset)
-        g.add(self.preset_row)
-        box = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], margin_top=12)
-        self.curve = FanCurve(on_change=self.on_curve_edit)
-        box.append(Gtk.ListBoxRow(child=self.curve, activatable=False))
-        g.add(box)
+        self.curve_group = group(_("Curves"), _("Drag a point and let go: the change applies right away. "
+                                                "The dashed line is the current CPU temperature."))
+        self.curve_group.set_header_suffix(self.fan_menu_button())
 
-        bar = Gtk.Box(spacing=8, margin_top=12)
-        save_slot = Gtk.Button(label=_("Save as slot…"),
-                               tooltip_text=_("Saves the curves of all fans under a name of your choice"))
-        save_slot.connect("clicked", self.on_save_slot)
-        self.del_slot = Gtk.Button(label=_("Delete slot"), visible=False, css_classes=["destructive-action"])
-        self.del_slot.connect("clicked", self.on_delete_slot)
-        self.apply_btn = Gtk.Button(label=_("Apply"), css_classes=["suggested-action"], sensitive=False,
-                                    hexpand=True, halign=Gtk.Align.END)
-        self.apply_btn.connect("clicked", lambda *a: self.save_dirty())
-        for w in (save_slot, self.del_slot, self.apply_btn):
-            bar.append(w)
-        g.add(bar)
-        page.add(g)
-        self.fill_presets()
+        self.fan_buttons = {}
+        tabs = Gtk.Box(css_classes=["linked"], halign=Gtk.Align.CENTER, margin_top=12)
+        first = None
+        for f in self.fan_ids:
+            b = Gtk.ToggleButton(label=hw.FAN_NAMES[f], group=first)
+            first = first or b
+            b.connect("toggled", lambda b, f=f: b.get_active() and self.show_fan(f))
+            self.fan_buttons[f] = b
+            tabs.append(b)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.append(tabs)
+        self.curve = FanCurve(on_change=lambda: None, on_commit=self.on_curve_commit)
+        box.append(self.curve)
+        card = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        card.append(Gtk.ListBoxRow(child=box, activatable=False))
+        self.curve_group.add(card)
+        page.add(self.curve_group)
+
+        self.sel_fan_id = self.fan_ids[0]
         self.load_profile_curves()
+        self.fan_buttons[self.sel_fan_id].set_active(True)
         return page
 
-    def fill_presets(self):
+    def fan_menu_button(self):
+        """Presets, slots and helpers in one standard menu next to the graph."""
+        self.fan_actions = Gio.SimpleActionGroup()
+        self.insert_action_group("fans", self.fan_actions)
+        for name, cb, ptype in [("preset", self.on_preset, "s"), ("slot", self.on_slot, "s"),
+                                ("delete-slot", self.on_delete_slot, "s"), ("save-slot", self.on_save_slot, None),
+                                ("copy-all", self.on_copy_all, None)]:
+            a = Gio.SimpleAction(name=name, parameter_type=GLib.VariantType(ptype) if ptype else None)
+            a.connect("activate", cb)
+            self.fan_actions.add_action(a)
+        self.fan_menu = Gtk.MenuButton(label=_("Presets"), valign=Gtk.Align.CENTER,
+                                       css_classes=["flat"], always_show_arrow=True)
+        self.fill_fan_menu()
+        return self.fan_menu
+
+    def fill_fan_menu(self):
         self.slots = self.load_slots()
-        self.preset_items = [("custom", None)] + [("preset", n) for n in PRESETS] + \
-                            [("slot", n) for n in sorted(self.slots)]
-        labels = [_("Custom")] + [PRESET_NAMES[n] for n in PRESETS] + \
-                 [_("Slot: {name}").format(name=n) for n in sorted(self.slots)]
-        self.updating = True
-        self.preset_row.set_model(Gtk.StringList.new(labels))
-        self.preset_row.set_selected(0)
-        self.updating = False
-        self.del_slot.set_visible(False)
+        menu = Gio.Menu()
+        presets = Gio.Menu()
+        for key, name in PRESET_NAMES.items():
+            presets.append(name, f"fans.preset::{key}")
+        menu.append_section(_("For all fans"), presets)
+        if self.slots:
+            slots = Gio.Menu()
+            for name in sorted(self.slots):
+                item = Gio.MenuItem.new(name, None)
+                item.set_action_and_target_value("fans.slot", GLib.Variant("s", name))
+                slots.append_item(item)
+            menu.append_section(_("Your slots"), slots)
+        tools = Gio.Menu()
+        tools.append(_("Save as slot…"), "fans.save-slot")
+        if self.slots:
+            delete = Gio.Menu()
+            for name in sorted(self.slots):
+                item = Gio.MenuItem.new(name, None)
+                item.set_action_and_target_value("fans.delete-slot", GLib.Variant("s", name))
+                delete.append_item(item)
+            tools.append_submenu(_("Delete slot"), delete)
+        tools.append(_("Use this curve for all fans"), "fans.copy-all")
+        menu.append_section(None, tools)
+        self.fan_menu.set_menu_model(menu)
 
     def sel_profile(self):
         return self.fan_profile_ids[self.fan_profile.get_selected()]
 
-    def sel_fan(self):
-        return self.fan_ids[self.fan_choice.get_selected()]
-
     def load_profile_curves(self):
-        """Load the curves of all fans of the selected mode into the editor."""
+        """Load the curves of all fans of the selected mode."""
         saved = hw.saved_state().get("fan_curves", {}).get(self.sel_profile(), {})
         self.edit = {f: [list(p) for p in (saved[f]["points"] if f in saved else PRESETS["balanced"])]
                      for f in self.fan_ids}
-        self.enabled = {f: bool(f in saved and saved[f]["enabled"]) for f in self.fan_ids}
-        self.dirty = set()
-        self.apply_btn.set_sensitive(False)
-        self.show_fan()
+        self.last_applied = self.snapshot()
+        on = any(f in saved and saved[f]["enabled"] for f in self.fan_ids)
+        self.updating = True
+        self.fan_enabled.set_active(on)
+        self.updating = False
+        self.curve_group.set_sensitive(on)
+        self.show_fan(self.sel_fan_id)
 
-    def show_fan(self):
-        fan = self.sel_fan()
+    def show_fan(self, fan):
+        self.sel_fan_id = fan
         self.curve.points = self.edit[fan]
-        self.updating = True
-        self.fan_enabled.set_active(self.enabled[fan])
-        self.updating = False
-        self.curve.set_sensitive(self.enabled[fan])
+        self.curve.others = [self.edit[f] for f in self.fan_ids if f != fan]
         self.curve.queue_draw()
 
-    def mark_dirty(self, fans):
-        for f in fans:
-            self.dirty.add(f)
-            self.enabled[f] = True
-        self.updating = True
-        self.fan_enabled.set_active(True)
-        self.updating = False
-        self.curve.set_sensitive(True)
-        self.apply_btn.set_sensitive(True)
+    def snapshot(self):
+        return {f: [list(p) for p in pts] for f, pts in self.edit.items()}
 
-    def on_fan_switch(self, row, _pspec):
-        if self.updating:
-            return
-        fan, on = self.sel_fan(), row.get_active()
-        self.enabled[fan] = on
-        self.curve.set_sensitive(on)
-        self.curve.queue_draw()
-        if on:
-            self.dirty.add(fan)
-            self.save_dirty()
-        else:
-            self.dirty.discard(fan)
-            self.apply_btn.set_sensitive(bool(self.dirty))
-            self.helper("fan-reset", self.sel_profile(), fan, ok_msg=_("The firmware controls this fan now"))
-
-    def on_preset(self, row, _pspec):
-        if self.updating:
-            return
-        kind, name = self.preset_items[row.get_selected()]
-        self.del_slot.set_visible(kind == "slot")
-        if kind == "preset":
-            self.edit[self.sel_fan()][:] = [list(p) for p in PRESETS[name]]
-            self.mark_dirty([self.sel_fan()])
-        elif kind == "slot":
-            fans = [f for f in self.fan_ids if f in self.slots[name]]
-            for f in fans:
-                self.edit[f][:] = [list(p) for p in self.slots[name][f]]
-            self.mark_dirty(fans)
-            self.toast(_("Slot “{name}” loaded for all fans. Press Apply to use it.").format(name=name))
-        self.curve.queue_draw()
-
-    def on_curve_edit(self):
-        self.mark_dirty([self.sel_fan()])
-        if self.preset_row.get_selected():
-            self.updating = True
-            self.preset_row.set_selected(0)
-            self.updating = False
-            self.del_slot.set_visible(False)
-
-    def save_dirty(self):
+    def apply_curves(self, fans, msg, before=None):
+        """Save the given fans' curves one by one (the helper takes one fan per call)."""
         prof = self.sel_profile()
-        todo = [f for f in self.fan_ids if f in self.dirty]
-        self.dirty = set()
-        self.apply_btn.set_sensitive(False)
+        fans = list(fans)
+
+        def undo():
+            for f, pts in before.items():
+                self.edit[f][:] = pts
+            self.show_fan(self.sel_fan_id)
+            self.apply_curves(before.keys(), _("Change undone"))
 
         def run(i=0, ok=True):
-            if not ok or i == len(todo):
-                if ok and todo:
-                    self.toast(_("Curves applied") if prof == hw.profile() else _("Curves saved for this mode"))
+            if not ok:
                 return
-            f = todo[i]
+            if i == len(fans):
+                self.last_applied = self.snapshot()
+                if msg:
+                    self.toast(msg if prof == hw.profile() else _("Curves saved for this mode"),
+                               undo if before else None)
+                return
+            f = fans[i]
             self.helper("fan-curve", prof, f, json.dumps({"enabled": True, "points": self.edit[f]}),
                         done=lambda ok: run(i + 1, ok))
         run()
 
+    def on_fan_switch(self, row, _pspec):
+        if self.updating:
+            return
+        on = row.get_active()
+        self.curve_group.set_sensitive(on)
+        if on:
+            self.apply_curves(self.fan_ids, _("Custom curves on"))
+        else:
+            prof = self.sel_profile()
+
+            def run(i=0, ok=True):
+                if ok and i < len(self.fan_ids):
+                    self.helper("fan-reset", prof, self.fan_ids[i], done=lambda ok: run(i + 1, ok))
+                elif ok:
+                    self.toast(_("The firmware controls the fans now"))
+            run()
+
+    def on_curve_commit(self):
+        before = self.last_applied
+        self.debounce("curve", 400, lambda: self.apply_curves([self.sel_fan_id], _("Curve applied"), before))
+
+    def on_preset(self, action, param):
+        before = self.snapshot()
+        for f in self.fan_ids:
+            self.edit[f][:] = [list(p) for p in PRESETS[param.get_string()]]
+        self.show_fan(self.sel_fan_id)
+        self.apply_curves(self.fan_ids, _("Preset “{name}” applied").format(
+            name=PRESET_NAMES[param.get_string()]), before)
+
+    def on_slot(self, action, param):
+        name = param.get_string()
+        before = self.snapshot()
+        fans = [f for f in self.fan_ids if f in self.slots.get(name, {})]
+        for f in fans:
+            self.edit[f][:] = [list(p) for p in self.slots[name][f]]
+        self.show_fan(self.sel_fan_id)
+        self.apply_curves(fans, _("Slot “{name}” applied").format(name=name), before)
+
+    def on_copy_all(self, *a):
+        before = self.snapshot()
+        for f in self.fan_ids:
+            self.edit[f][:] = [list(p) for p in self.edit[self.sel_fan_id]]
+        self.show_fan(self.sel_fan_id)
+        self.apply_curves(self.fan_ids, _("All fans use this curve"), before)
+
     def on_save_slot(self, *a):
         d = Adw.AlertDialog(heading=_("Save slot"),
-                            body=_("A slot holds the curves of all fans as they are in the editor now. "
-                                   "Load it from the Preset or slot menu."))
+                            body=_("A slot holds the curves of all fans as they are now. "
+                                   "You'll find it in the Presets menu."))
         entry = Gtk.Entry(placeholder_text=_("Name, e.g. Gaming or Night"), activates_default=True)
         d.set_extra_child(entry)
         d.add_response("cancel", _("Cancel"))
@@ -579,26 +677,30 @@ class Window(Adw.ApplicationWindow):
             slots = self.load_slots()
             slots[name] = {f: self.edit[f] for f in self.fan_ids}
             self.write_slots(slots)
-            self.fill_presets()
+            self.fill_fan_menu()
             self.toast(_("Slot “{name}” saved").format(name=name))
         d.connect("response", on_resp)
         d.present(self)
 
-    def on_delete_slot(self, *a):
-        kind, name = self.preset_items[self.preset_row.get_selected()]
-        if kind != "slot":
-            return
+    def on_delete_slot(self, action, param):
+        name = param.get_string()
         slots = self.load_slots()
-        slots.pop(name, None)
+        removed = slots.pop(name, None)
         self.write_slots(slots)
-        self.fill_presets()
-        self.toast(_("Slot “{name}” deleted").format(name=name))
+        self.fill_fan_menu()
+
+        def undo():
+            s = self.load_slots()
+            s[name] = removed
+            self.write_slots(s)
+            self.fill_fan_menu()
+        self.toast(_("Slot “{name}” deleted").format(name=name), undo if removed else None)
 
     # ---------- Graphics ----------
 
     def page_gpu(self):
-        page = Adw.PreferencesPage()
-        g = self.group(_("Graphics mode"))
+        page = Page(self)
+        g = group(_("Graphics mode"))
         self.gpu_chk = {}
         first = None
         modes = [
@@ -615,9 +717,9 @@ class Window(Adw.ApplicationWindow):
             chk.connect("toggled", self.on_gpu_mode, key)
             self.gpu_chk[key] = chk
             g.add(row)
-        page.add(g)
+        mode_group = g
 
-        g = self.group(_("Status"))
+        g = group(_("Status"))
         self.dgpu_row = Adw.ActionRow(title=_("NVIDIA dedicated GPU"))
         self.dgpu_lbl = value_label()
         self.dgpu_row.add_suffix(self.dgpu_lbl)
@@ -633,12 +735,12 @@ class Window(Adw.ApplicationWindow):
             self.egpu.connect("notify::active", lambda r, pspec: self.updating or self.helper(
                 "set", "egpu_enable", str(int(r.get_active()))))
             g.add(self.egpu)
-        page.add(g)
+        page.columns([mode_group], [g])
         if hw.nvidia_pci() or hw.wmi("dgpu_disable") == 1:
             if hw.driver_manager_supported():
                 page.add(self.group_drivers())
             else:
-                g = self.group(_("NVIDIA driver"))
+                g = group(_("NVIDIA driver"))
                 g.add(Adw.ActionRow(title=_("Driver management currently works on Debian 13 only"),
                                     subtitle=_("On other distributions, install the driver with their own tool.")))
                 page.add(g)
@@ -647,8 +749,8 @@ class Window(Adw.ApplicationWindow):
     # ---------- NVIDIA drivers ----------
 
     def group_drivers(self):
-        g = self.group(_("NVIDIA driver"),
-                       _("Installed only from official sources: NVIDIA's or Debian's repository."))
+        g = group(_("NVIDIA driver"),
+                  _("Installed only from official sources: NVIDIA's or Debian's repository."))
         self.drv_status = Adw.ActionRow(title=_("Now"))
         self.drv_lbl = value_label()
         self.drv_status.add_suffix(self.drv_lbl)
@@ -857,39 +959,171 @@ class Window(Adw.ApplicationWindow):
             ["systemctl", "reboot"], Gio.SubprocessFlags.NONE))
         d.present(self)
 
+    # ---------- Display ----------
+
+    def page_display(self):
+        page = Page(self)
+        self.switches = {}
+        left, right = [], []
+
+        g = group(_("Built-in display"))
+        panel = display.builtin()
+        if panel and len(panel["rates"]) > 1:
+            self.rate_ids = [mode_id for hz, mode_id in panel["rates"]]
+            rate = Adw.ComboRow(title=_("Refresh rate"),
+                                subtitle=_("A lower rate saves battery, a higher one is smoother"),
+                                model=Gtk.StringList.new([f"{hz} Hz" for hz, mode_id in panel["rates"]]))
+            rate.set_selected([hz for hz, m in panel["rates"]].index(panel["rate"])
+                              if panel["rate"] in [hz for hz, m in panel["rates"]] else 0)
+            rate.connect("notify::selected", self.on_rate)
+            g.add(rate)
+        if panel and panel["hdr_supported"]:
+            hdr = Adw.SwitchRow(title="HDR", subtitle=_("High dynamic range. Brighter highlights in HDR "
+                                                        "videos and games; set brightness in GNOME as usual."),
+                                active=panel["hdr"])
+            hdr.connect("notify::active", lambda r, p: display.apply_builtin(hdr=r.get_active())
+                        or self.toast(_("The display setting could not be changed")))
+            g.add(hdr)
+        modes = hw.mini_led_modes()
+        if modes:
+            self.mini_modes = modes
+            mini = Adw.ComboRow(title=_("Mini-LED local dimming"),
+                                model=Gtk.StringList.new([hw.MINI_LED_NAMES.get(m, (str(m),))[0] for m in modes]))
+            cur = hw.wmi("mini_led_mode")
+            if cur in modes:
+                mini.set_selected(modes.index(cur))
+                mini.set_subtitle(hw.MINI_LED_NAMES.get(cur, ("", ""))[1])
+            mini.connect("notify::selected", self.on_mini_led)
+            g.add(mini)
+        if hw.wmi("panel_od") is not None:
+            r = Adw.SwitchRow(title=_("Panel overdrive"), subtitle=_("Faster pixel response, sharper motion in games"))
+            r.connect("notify::active", lambda r, p: self.updating or self.helper(
+                "set", "panel_od", str(int(r.get_active()))))
+            self.switches["panel_od"] = r
+            g.add(r)
+        if panel or modes or hw.wmi("panel_od") is not None:
+            left.append(g)
+
+        if display.has_accelerometer():
+            ts = display.gsettings("org.gnome.settings-daemon.peripherals.touchscreen")
+            if ts:
+                g = group(_("Touch and rotation"))
+                r = Adw.SwitchRow(title=_("Rotation lock"),
+                                  subtitle=_("Keep the screen orientation when you turn the laptop into "
+                                             "tablet or tent mode"))
+                ts.bind("orientation-lock", r, "active", Gio.SettingsBindFlags.DEFAULT)
+                g.add(r)
+                left.append(g)
+
+        right.append(self.group_colours())
+        page.columns(left, right)
+        return page
+
+    def on_rate(self, row, _pspec):
+        if display.apply_builtin(mode_id=self.rate_ids[row.get_selected()]):
+            self.toast(_("Refresh rate changed"))
+        else:
+            self.toast(_("The display setting could not be changed"))
+
+    def on_mini_led(self, row, _pspec):
+        m = self.mini_modes[row.get_selected()]
+        row.set_subtitle(hw.MINI_LED_NAMES.get(m, ("", ""))[1])
+        self.helper("set", "mini_led_mode", str(m))
+
+    def group_colours(self):
+        g = group(_("Colours"))
+        dev, profs = display.profiles()
+        if dev:
+            gv = display.gnome_version()
+            sub = _("Accurate colours need a profile for your panel, for example from a calibration. "
+                    "GNOME before version 49 applies only its calibration curves.") if gv and gv < 49 else \
+                _("Accurate colours need a profile for your panel, for example from a calibration.")
+            self.colour_profiles = [p for p, title, fname in profs]
+            names = [_("Native (no profile)")] + [title or os.path.basename(fname) for p, title, fname in profs]
+            row = Adw.ComboRow(title=_("Colour profile"), subtitle=sub, model=Gtk.StringList.new(names))
+            row.set_selected(1 if profs and display.enabled(dev) else 0)
+            row.connect("notify::selected", lambda r, p: self.on_colour_profile(dev, r.get_selected()))
+            imp = Gtk.Button(icon_name="document-open-symbolic", tooltip_text=_("Import an ICC profile…"),
+                             css_classes=["flat"], valign=Gtk.Align.CENTER)
+            imp.connect("clicked", lambda *a: self.import_icc(dev))
+            row.add_suffix(imp)
+            g.add(row)
+        color = display.gsettings("org.gnome.settings-daemon.plugins.color")
+        if color:
+            nl = Adw.SwitchRow(title=_("Night Light"), subtitle=_("Warmer colours in the evening, easier on the eyes"))
+            color.bind("night-light-enabled", nl, "active", Gio.SettingsBindFlags.DEFAULT)
+            g.add(nl)
+            warm = Adw.ActionRow(title=_("Warmth"))
+            scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1700, 4700, 100)
+            scale.set_inverted(True)  # right = warmer (lower Kelvin)
+            scale.set_hexpand(True)
+            scale.set_draw_value(False)
+            scale.set_value(color.get_uint("night-light-temperature"))
+            scale.connect("value-changed", lambda s: color.set_uint("night-light-temperature", int(s.get_value())))
+            warm.add_suffix(scale)
+            nl.bind_property("active", warm, "sensitive", GObject.BindingFlags.SYNC_CREATE)
+            g.add(warm)
+        return g
+
+    def on_colour_profile(self, dev, idx):
+        if idx == 0:
+            display.set_enabled(dev, False)
+        else:
+            display.set_enabled(dev, True)
+            display.make_default(dev, self.colour_profiles[idx - 1])
+        self.toast(_("Colour profile changed"))
+
+    def import_icc(self, dev):
+        f = Gtk.FileFilter(name=_("ICC colour profiles"))
+        f.add_pattern("*.icc")
+        f.add_pattern("*.icm")
+        filters = Gio.ListStore.new(Gtk.FileFilter)
+        filters.append(f)
+        dlg = Gtk.FileDialog(title=_("Import an ICC profile"), filters=filters)
+
+        def done(d, res):
+            try:
+                file = d.open_finish(res)
+            except GLib.Error:
+                return
+            if display.import_profile(dev, file.get_path()):
+                self.toast(_("Profile imported. Reopen Kokpit to see it in the list."))
+            else:
+                self.toast(_("The profile could not be imported"))
+        dlg.open(self, None, done)
+
     # ---------- Device ----------
 
     def page_system(self):
-        page = Adw.PreferencesPage()
+        page = Page(self)
+        left, right = [], []
         self.kbd_row = None
         k = hw.kbd()
-        if k:
-            g = self.group(_("Keyboard"))
-            levels = KBD_LEVELS if k["max"] == 3 else [str(i) for i in range(k["max"] + 1)]
-            self.kbd_row = Adw.ComboRow(title=_("Backlight"), model=Gtk.StringList.new(levels))
-            self.kbd_row.connect("notify::selected", lambda r, pspec: self.updating or self.helper(
-                "set", "kbd_brightness", str(r.get_selected())))
-            g.add(self.kbd_row)
-            page.add(g)
+        aura = hw.aura_hidraw()
+        if k or aura:
+            g = group(_("Keyboard"))
+            if k:
+                levels = KBD_LEVELS if k["max"] == 3 else [str(i) for i in range(k["max"] + 1)]
+                self.kbd_row = Adw.ComboRow(title=_("Brightness"), model=Gtk.StringList.new(levels))
+                self.kbd_row.connect("notify::selected", lambda r, pspec: self.updating or self.helper(
+                    "set", "kbd_brightness", str(r.get_selected())))
+                g.add(self.kbd_row)
+            if aura:
+                self.add_aura_rows(g)
+            left.append(g)
 
-        self.switches = {}
-        g = self.group(_("Display and sound"))
-        for key, title, sub in [
-            ("panel_od", _("Panel overdrive"), _("Faster pixel response, sharper motion in games")),
-            ("boot_sound", _("Boot sound"), _("The ROG sound when the computer starts")),
-        ]:
-            if hw.wmi(key) is not None:
-                r = Adw.SwitchRow(title=title, subtitle=sub)
-                r.connect("notify::active", lambda r, pspec, key=key: self.updating or self.helper(
-                    "set", key, str(int(r.get_active()))))
-                self.switches[key] = r
-                g.add(r)
-        if self.switches:
-            page.add(g)
+        if hw.wmi("boot_sound") is not None:
+            g = group(_("Sound"))
+            r = Adw.SwitchRow(title=_("Boot sound"), subtitle=_("The ROG sound when the computer starts"))
+            r.connect("notify::active", lambda r, p: self.updating or self.helper(
+                "set", "boot_sound", str(int(r.get_active()))))
+            self.switches["boot_sound"] = r
+            g.add(r)
+            left.append(g)
 
         self.spins = {}
         if hw.wmi("nv_dynamic_boost") is not None:
-            g = self.group("NVIDIA", _("Only has an effect with the NVIDIA driver installed."))
+            g = group("NVIDIA", _("Only has an effect with the NVIDIA driver installed."))
             for key, title, sub, lo, hi in [
                 ("nv_dynamic_boost", _("Dynamic Boost (W)"),
                  _("How many extra watts the GPU may take from the CPU"), 5, 25),
@@ -903,10 +1137,10 @@ class Window(Adw.ApplicationWindow):
                     key, 700, lambda: self.helper("set", key, str(int(r.get_value())))))
                 self.spins[key] = r
                 g.add(r)
-            page.add(g)
+            left.append(g)
 
         if keys.available():
-            self.keys_group = self.group(
+            self.keys_group = group(
                 _("Key bindings"),
                 _("Assign actions to ASUS keys, such as the ROG key, or to any combination. "
                   "Fn+F5 switches modes directly in the firmware and can't be assigned."))
@@ -915,10 +1149,10 @@ class Window(Adw.ApplicationWindow):
             add.connect("clicked", lambda *a: self.shortcut_dialog())
             self.keys_group.set_header_suffix(add)
             self.key_rows = []
-            page.add(self.keys_group)
+            right.append(self.keys_group)
             self.refresh_keys()
 
-        g = self.group(_("Application"))
+        g = group(_("Application"))
         codes = [code for code, name in i18n.LANGUAGES]
         labels = [name or _("System default") for code, name in i18n.LANGUAGES]
         lang_row = Adw.ComboRow(title=_("Language"), model=Gtk.StringList.new(labels))
@@ -926,16 +1160,75 @@ class Window(Adw.ApplicationWindow):
         lang_row.set_selected(codes.index(current) if current in codes else 0)
         lang_row.connect("notify::selected", lambda r, pspec: self.on_language(codes[r.get_selected()]))
         g.add(lang_row)
-        page.add(g)
+        right.append(g)
 
-        g = self.group(_("System"))
+        g = group(_("System"))
         for title, val in [(_("Model"), hw.model()), (_("Kernel"), os.uname().release),
                            (_("Saved settings"), "/etc/kokpit/state.json"), (_("Version"), VERSION)]:
             r = Adw.ActionRow(title=title, subtitle=val, subtitle_selectable=True,
                               css_classes=["property"])
             g.add(r)
-        page.add(g)
+        right.append(g)
+        page.columns(left, right)
         return page
+
+    # ---------- keyboard lighting ----------
+
+    def add_aura_rows(self, g):
+        st = hw.saved_state()
+        self.aura = dict({"mode": "static", "colour": "ff0000", "speed": "med"}, **st.get("aura", {}))
+        mode_ids = [m for m, name in hw.AURA_MODES]
+        speed_ids = [s for s, name in hw.AURA_SPEEDS]
+
+        effect = Adw.ComboRow(title=_("Effect"), model=Gtk.StringList.new([n for m, n in hw.AURA_MODES]))
+        effect.set_selected(mode_ids.index(self.aura["mode"]) if self.aura["mode"] in mode_ids else 0)
+        g.add(effect)
+
+        colour_row = Adw.ActionRow(title=_("Colour"))
+        rgba = Gdk.RGBA()
+        rgba.parse("#" + self.aura["colour"])
+        colour_btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), rgba=rgba,
+                                           valign=Gtk.Align.CENTER)
+        colour_row.add_suffix(colour_btn)
+        colour_row.set_activatable_widget(colour_btn)
+        g.add(colour_row)
+
+        speed = Adw.ComboRow(title=_("Speed"), model=Gtk.StringList.new([n for s, n in hw.AURA_SPEEDS]))
+        speed.set_selected(speed_ids.index(self.aura["speed"]) if self.aura["speed"] in speed_ids else 1)
+        g.add(speed)
+
+        def sync():
+            m = mode_ids[effect.get_selected()]
+            colour_row.set_sensitive(m in ("static", "breathe", "pulse"))
+            speed.set_sensitive(m != "static")
+
+        def changed(*a):
+            sync()
+            c = colour_btn.get_rgba()
+            self.aura = {"mode": mode_ids[effect.get_selected()],
+                         "colour": "%02x%02x%02x" % (round(c.red * 255), round(c.green * 255), round(c.blue * 255)),
+                         "speed": speed_ids[speed.get_selected()]}
+            self.debounce("aura", 300, lambda: self.helper("aura", self.aura["mode"], self.aura["colour"],
+                                                           self.aura["speed"]))
+        sync()
+        effect.connect("notify::selected", changed)
+        speed.connect("notify::selected", changed)
+        colour_btn.connect("notify::rgba", changed)
+
+        if hw.aura_power_supported():
+            power = dict({"boot": 1, "awake": 1, "sleep": 0, "shutdown": 1}, **st.get("aura_power", {}))
+            exp = Adw.ExpanderRow(title=_("When the keyboard lights up"))
+            rows = {}
+
+            def power_changed(*a):
+                vals = [str(int(rows[k].get_active())) for k, t, s in hw.AURA_POWER]
+                self.debounce("aura-power", 300, lambda: self.helper("aura-power", *vals))
+            for key, title, sub in hw.AURA_POWER:
+                r = Adw.SwitchRow(title=title, subtitle=sub, active=bool(power.get(key)))
+                r.connect("notify::active", power_changed)
+                rows[key] = r
+                exp.add_row(r)
+            g.add(exp)
 
     def on_language(self, code):
         if code == i18n.chosen_language():
@@ -956,7 +1249,8 @@ class Window(Adw.ApplicationWindow):
             self.key_rows.append(r)
             self.keys_group.add(r)
         for b in bindings:
-            r = Adw.ActionRow(title=keys.ACTION_NAMES.get(b["command"], b["command"]))
+            title = keys.ACTION_NAMES.get(b["command"], b["command"])
+            r = Adw.ActionRow(title=title, subtitle=_("ROG key") if b["binding"] == keys.ROG_KEY else None)
             r.add_suffix(Gtk.ShortcutLabel(accelerator=b["binding"], valign=Gtk.Align.CENTER,
                                            disabled_text=_("No key")))
             rm = Gtk.Button(icon_name="user-trash-symbolic", tooltip_text=_("Remove"),
@@ -1079,6 +1373,10 @@ class Window(Adw.ApplicationWindow):
         if hasattr(self, "curve"):
             self.curve.temp = s["temps"].get("cpu")
             self.curve.queue_draw()
+            for f, btn in self.fan_buttons.items():
+                rpm = s["fans"].get(f)
+                btn.set_label(f"{hw.FAN_NAMES[f]} · " + _("{rpm} RPM").format(rpm=rpm) if rpm is not None
+                              else hw.FAN_NAMES[f])
         self.refresh_gpu()
         self.reapply_curves(prof)
         return True
@@ -1103,7 +1401,17 @@ class App(Adw.Application):
         self.add_action(about)
 
     def do_activate(self):
-        (self.get_active_window() or Window(self)).present()
+        win = self.get_active_window()
+        if not win:
+            win = Window(self)
+            if not os.environ.get("KOKPIT_PAGE") and keys.available():
+                try:
+                    if keys.ensure_rog_key():
+                        win.refresh_keys() if hasattr(win, "keys_group") else None
+                        win.toast(_("The ROG key now opens Kokpit. You can change it on the Device page."))
+                except GLib.Error:
+                    pass
+        win.present()
 
     def on_about(self, *a):
         Adw.AboutDialog(

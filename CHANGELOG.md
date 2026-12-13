@@ -3,6 +3,18 @@
 Versions follow [Semantic Versioning](https://semver.org/). Until 1.0, a minor version (0.x) may change
 command names or file formats; such changes are listed here.
 
+## Unreleased (0.2.0)
+
+- Wide windows use two columns instead of one narrow strip in the middle.
+- New Display page: refresh rate, HDR (when the panel supports it), Mini-LED local dimming
+  (on Mini-LED models), panel overdrive, colour profile with ICC import, Night Light, rotation lock.
+- Keyboard lighting for ROG RGB keyboards: effect, colour, speed and when the keyboard lights up
+  (while starting up, while on, while asleep, while shutting down).
+- The ROG key opens Kokpit by default, like Armoury Crate on Windows (only if the key isn't used yet).
+- Fans page redesigned: one switch per mode for all fans, every fan visible in one graph,
+  changes apply when you let go of a point, Undo in the notification, presets and slots in one menu.
+- Fan slots are saved to `slots.json` (the old `sloty.json` is still read).
+
 ## 0.1.0 (2026-12-13)
 
 First release. Tested on a ROG Flow X16 (GV601RM) with Debian 13 and GNOME.

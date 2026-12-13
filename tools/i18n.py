@@ -15,7 +15,7 @@ import struct
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SOURCES = ["kokpit.py", "hw.py", "keys.py", "kokpit-helper"]
+SOURCES = ["kokpit.py", "hw.py", "keys.py", "display.py", "kokpit-helper"]
 POT = os.path.join(ROOT, "po", "kokpit.pot")
 
 

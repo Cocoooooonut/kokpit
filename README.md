@@ -2,8 +2,8 @@
 
 A lightweight control center for ASUS gaming laptops (ROG / TUF) on Linux:
 performance modes, fan curves, battery charge limit, GPU modes (Eco / Hybrid / MUX),
-NVIDIA driver management, key bindings, keyboard backlight and panel overdrive,
-in one native GTK4 / libadwaita window.
+NVIDIA driver management, display settings (refresh rate, HDR, Mini-LED dimming, colour profiles),
+keyboard lighting and key bindings, in one native GTK4 / libadwaita window.
 
 > **Why does this exist?**
 > Yes, this repo was made mostly by Claude. I got frustrated with the UX of the existing
@@ -78,10 +78,20 @@ and it replaces the kernel driver itself. Revisit it once it matures.
 ## Screens
 
 - **Overview**: temperatures, fan speeds, battery, performance mode, charge limit and battery health
-- **Fans**: drag-and-drop fan curve editor per fan and per mode, presets and your own slots
+- **Fans**: one graph with every fan, drag a point and it applies (with Undo), one switch per mode,
+  presets and your own slots
 - **Graphics**: Eco / Hybrid / dGPU only (MUX), dGPU status, NVIDIA driver manager
-- **Device**: keyboard backlight, key bindings, panel overdrive, boot sound, NVIDIA Dynamic Boost and
-  temperature target, app language
+- **Display**: refresh rate, HDR, Mini-LED local dimming, panel overdrive, colour profile (with ICC import),
+  Night Light, rotation lock
+- **Device**: keyboard brightness and RGB lighting (effect, colour, speed, when it lights up), key bindings
+  (the ROG key opens Kokpit by default), boot sound, NVIDIA Dynamic Boost and temperature target, app language
+
+Some of these appear only on hardware that has them (HDR and Mini-LED dimming, for example, were written
+against the kernel and GNOME interfaces but not tested on a Mini-LED panel yet; reports welcome).
+
+**Colour profiles:** ASUS's GameVisual presets are ICC profiles made for each panel. Kokpit can import such a
+profile (or one from your own calibration) and assign it to the built-in display. Note that GNOME before
+version 49 applies only the calibration curves stored in a profile, not the full colour conversion.
 
 ## Languages
 
