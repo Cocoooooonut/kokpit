@@ -1,20 +1,29 @@
 #!/bin/sh
-# Install Kokpit. Run: sudo ./install.sh
+# Install Kokpit to /usr/local. Run: sudo ./install.sh
+# (The .deb package installs to /usr instead; see tools/build-deb.sh.)
 set -e
+umask 022
 [ "$(id -u)" = 0 ] || { echo "Run with sudo: sudo ./install.sh"; exit 1; }
 cd "$(dirname "$0")"
-install -Dm755 kokpit-helper   /usr/local/libexec/kokpit-helper
-install -Dm755 kokpit-helper   /usr/local/libexec/kokpit-driver-helper
-rm -rf /usr/local/lib/kokpit
+if dpkg-query -W -f='${Status}' kokpit 2>/dev/null | grep -q "ok installed"; then
+    echo "Kokpit is installed as a .deb package. Update it with the newer .deb, or remove it first:"
+    echo "  sudo apt remove kokpit"
+    exit 1
+fi
+PREFIX=/usr/local
+install -Dm755 kokpit-helper   $PREFIX/libexec/kokpit-helper
+install -Dm755 kokpit-helper   $PREFIX/libexec/kokpit-driver-helper
+rm -rf $PREFIX/lib/kokpit
 for module in *.py; do                       # every module next to kokpit.py
-    install -Dm644 "$module" "/usr/local/lib/kokpit/$module"
+    install -Dm644 "$module" "$PREFIX/lib/kokpit/$module"
 done
-chmod 755 /usr/local/lib/kokpit/kokpit.py
-ln -sf /usr/local/lib/kokpit/kokpit.py /usr/local/bin/kokpit
-python3 tools/i18n.py compile /usr/local/share/locale
-install -Dm644 data/cz.kokpit.helper.policy  /usr/share/polkit-1/actions/cz.kokpit.helper.policy
-install -Dm644 data/kokpit-restore.service   /etc/systemd/system/kokpit-restore.service
-install -Dm644 data/cz.kokpit.Kokpit.desktop /usr/local/share/applications/cz.kokpit.Kokpit.desktop
+chmod 755 $PREFIX/lib/kokpit/kokpit.py
+ln -sf $PREFIX/lib/kokpit/kokpit.py $PREFIX/bin/kokpit
+python3 tools/i18n.py compile $PREFIX/share/locale
+sed "s#@LIBEXECDIR@#$PREFIX/libexec#" data/cz.kokpit.helper.policy > /usr/share/polkit-1/actions/cz.kokpit.helper.policy
+sed "s#@LIBEXECDIR@#$PREFIX/libexec#" data/kokpit-restore.service > /etc/systemd/system/kokpit-restore.service
+chmod 644 /usr/share/polkit-1/actions/cz.kokpit.helper.policy /etc/systemd/system/kokpit-restore.service
+install -Dm644 data/cz.kokpit.Kokpit.desktop $PREFIX/share/applications/cz.kokpit.Kokpit.desktop
 install -dm755 /etc/kokpit
 systemctl daemon-reload
 systemctl disable kokpit-restore.service 2>/dev/null || true   # drop links from older versions

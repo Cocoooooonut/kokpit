@@ -624,7 +624,7 @@ msgstr "Vlastní křivky ventilátorů znovu nahrány"
 msgid "{rpm} RPM"
 msgstr "{rpm} ot/min"
 
-#: kokpit.py:79 kokpit-helper:123
+#: kokpit.py:79 kokpit-helper:127
 msgid "Keyboard backlight not found"
 msgstr "Podsvícení klávesnice nenalezeno"
 
@@ -884,63 +884,67 @@ msgstr "Vícezónové silné"
 msgid "Stronger dimming, more contrast, more visible halos"
 msgstr "Silnější stmívání, víc kontrastu, viditelnější svatozáře"
 
-#: hw.py:272
+#: hw.py:274
 msgid "NVIDIA 595"
 msgstr "NVIDIA 595"
 
-#: hw.py:272
+#: hw.py:274
 msgid "Recommended"
 msgstr "Doporučeno"
 
-#: hw.py:273
+#: hw.py:275
 msgid "Official driver with open kernel modules from NVIDIA's repository for Debian 13. Stable branch with the December security fix (CVE-2026-65152)."
 msgstr "Oficiální ovladač s otevřenými moduly jádra z repozitáře NVIDIE pro Debian 13. Stabilní větev s prosincovou bezpečnostní opravou (CVE-2026-65152)."
 
-#: hw.py:275
+#: hw.py:277
 msgid "NVIDIA latest"
 msgstr "NVIDIA nejnovější"
 
-#: hw.py:275
+#: hw.py:277
 msgid "Slightly experimental"
 msgstr "Mírně experimentální"
 
-#: hw.py:276
+#: hw.py:278
 msgid "Newest version from NVIDIA's repository. New features first, but security fixes sometimes only arrive in the next release."
 msgstr "Nejnovější verze z repozitáře NVIDIE. Novinky dřív, ale bezpečnostní opravy někdy dorazí až v další verzi."
 
-#: hw.py:278
+#: hw.py:280
 msgid "NVK (open source)"
 msgstr "NVK (open source)"
 
-#: hw.py:278
+#: hw.py:280
 msgid "Experimental"
 msgstr "Experimentální"
 
-#: hw.py:279
+#: hw.py:281
 msgid "Fully open nouveau and NVK driver from Mesa, nothing from third-party sources. Vulkan works, but games run slower and there is no CUDA or NVENC."
 msgstr "Plně otevřený ovladač nouveau a NVK z Mesy, nic z cizích zdrojů. Vulkan funguje, ale hry běží pomaleji a chybí CUDA i NVENC."
 
-#: hw.py:281
+#: hw.py:283
 msgid "Debian 550"
 msgstr "Debian 550"
 
-#: hw.py:281
+#: hw.py:283
 msgid "Not recommended"
 msgstr "Nedoporučeno"
 
-#: hw.py:282
+#: hw.py:284
 msgid "The only driver straight from Debian's repository. According to the Debian wiki it is no longer maintained and has known security issues."
 msgstr "Jediný ovladač přímo z repozitáře Debianu. Podle wiki Debianu už není udržovaný a má známé bezpečnostní chyby."
 
 #: hw.py:193
+msgid "None"
+msgstr "Žádná"
+
+#: hw.py:195
 msgid "Off (Eco)"
 msgstr "Vypnutá (Eco)"
 
-#: hw.py:197
+#: hw.py:199
 msgid "On, no driver"
 msgstr "Zapnutá, bez ovladače"
 
-#: hw.py:198
+#: hw.py:200
 msgid "Without a driver it can't go to sleep and drains the battery."
 msgstr "Bez ovladače nemůže usnout a vybíjí baterii."
 
@@ -960,11 +964,11 @@ msgstr "Nabito"
 msgid "Not charging (limit)"
 msgstr "Nenabíjí se (limit)"
 
-#: hw.py:201
+#: hw.py:203
 msgid "Active ({driver})"
 msgstr "Aktivní ({driver})"
 
-#: hw.py:200
+#: hw.py:202
 msgid "Sleeping ({driver})"
 msgstr "Spí ({driver})"
 
@@ -984,115 +988,115 @@ msgstr "Přepnout podsvícení klávesnice"
 msgid "Toggle panel overdrive"
 msgstr "Zapnout/vypnout overdrive displeje"
 
-#: kokpit-helper:466
+#: kokpit-helper:470
 msgid "Installing the driver (this can take several minutes, a kernel module is being built)"
 msgstr "Instaluji ovladač (může to trvat několik minut, kompiluje se modul jádra)"
 
-#: kokpit-helper:485
+#: kokpit-helper:489
 msgid "Updating the initramfs"
 msgstr "Aktualizuji initramfs"
 
-#: kokpit-helper:490
+#: kokpit-helper:494
 msgid "Done. The driver will start working after a reboot."
 msgstr "Hotovo. Ovladač začne fungovat po restartu."
 
-#: kokpit-helper:502
+#: kokpit-helper:506
 msgid "Driver removed. This takes effect after a reboot."
 msgstr "Ovladač odebrán. Projeví se po restartu."
 
-#: kokpit-helper:116
+#: kokpit-helper:120
 msgid "Charge limit is not supported"
 msgstr "Limit nabíjení není podporovaný"
 
-#: kokpit-helper:136
+#: kokpit-helper:140
 msgid "Turn off Eco mode first, otherwise the screen would stay black after a reboot."
 msgstr "Nejdřív vypni režim Eco, jinak by po restartu zůstala černá obrazovka."
 
-#: kokpit-helper:189
+#: kokpit-helper:193
 msgid "No ASUS RGB keyboard found"
 msgstr "Klávesnice ASUS s RGB nenalezena"
 
-#: kokpit-helper:246
+#: kokpit-helper:250
 msgid "Speed must be low, med or high"
 msgstr "Rychlost musí být low, med nebo high"
 
-#: kokpit-helper:248
+#: kokpit-helper:252
 msgid "Colour must be RRGGBB"
 msgstr "Barva musí být ve tvaru RRGGBB"
 
-#: kokpit-helper:257
+#: kokpit-helper:261
 msgid "This keyboard doesn't support lighting per power state"
 msgstr "Tahle klávesnice nepodporuje nastavení svícení podle stavu napájení"
 
-#: kokpit-helper:297
+#: kokpit-helper:301
 msgid "A curve must have 8 points"
 msgstr "Křivka musí mít 8 bodů"
 
-#: kokpit-helper:405
+#: kokpit-helper:409
 msgid "Removing the current NVIDIA driver"
 msgstr "Odebírám současný ovladač NVIDIA"
 
-#: kokpit-helper:426
+#: kokpit-helper:430
 msgid "Adding NVIDIA's official repository"
 msgstr "Přidávám oficiální repozitář NVIDIE"
 
-#: kokpit-helper:459
+#: kokpit-helper:463
 msgid "Driver management currently supports Debian 13 only."
 msgstr "Správa ovladačů zatím podporuje jen Debian 13."
 
-#: kokpit-helper:144
+#: kokpit-helper:148
 msgid "Eco can't be turned on in dGPU-only (MUX) mode."
 msgstr "V režimu jen dedikovaná (MUX) nejde Eco zapnout."
 
-#: kokpit-helper:147
+#: kokpit-helper:151
 msgid "A driver is using the dedicated GPU right now. Close games and apps running on it, or reboot, then turn on Eco."
 msgstr "Dedikovanou grafiku teď používá ovladač. Zavři hry a aplikace, které na ní běží, nebo restartuj, a pak zapni Eco."
 
-#: kokpit-helper:302
+#: kokpit-helper:306
 msgid "Curve points must be in order (neither temperature nor speed may go down)"
 msgstr "Body křivky musí jít po sobě (teplota ani otáčky nesmí klesat)"
 
-#: kokpit-helper:464
+#: kokpit-helper:468
 msgid "Installing: {choice}"
 msgstr "Instaluji: {choice}"
 
-#: kokpit-helper:87
+#: kokpit-helper:91
 msgid "Value {value} is out of range {lo}–{hi}"
 msgstr "Hodnota {value} je mimo rozsah {lo}–{hi}"
 
-#: kokpit-helper:107
+#: kokpit-helper:111
 msgid "Profile must be one of: {choices}"
 msgstr "Profil musí být jeden z: {choices}"
 
-#: kokpit-helper:162
+#: kokpit-helper:166
 msgid "Mini-LED mode must be one of: {choices}"
 msgstr "Režim Mini-LED musí být jeden z: {choices}"
 
-#: kokpit-helper:244
+#: kokpit-helper:248
 msgid "Unknown lighting effect: {mode}"
 msgstr "Neznámý světelný efekt: {mode}"
 
-#: kokpit-helper:386
+#: kokpit-helper:390
 msgid "Command failed ({code}): {cmd}"
 msgstr "Příkaz selhal ({code}): {cmd}"
 
-#: kokpit-helper:523 kokpit-helper:538
+#: kokpit-helper:527 kokpit-helper:542
 msgid "Fan must be cpu, gpu or mid"
 msgstr "Ventilátor musí být cpu, gpu nebo mid"
 
-#: kokpit-helper:85
+#: kokpit-helper:89
 msgid "Invalid number: {value}"
 msgstr "Neplatné číslo: {value}"
 
-#: kokpit-helper:514
+#: kokpit-helper:518
 msgid "Unknown setting: {key}"
 msgstr "Neznámé nastavení: {key}"
 
-#: kokpit-helper:598
+#: kokpit-helper:602
 msgid "Write error: {error}"
 msgstr "Chyba zápisu: {error}"
 
-#: kokpit-helper:564
+#: kokpit-helper:568
 msgid "Drivers can only be installed by kokpit-driver-helper (requires the admin password)."
 msgstr "Ovladače instaluje jen kokpit-driver-helper (vyžaduje heslo správce)."
 

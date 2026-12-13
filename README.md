@@ -121,7 +121,19 @@ should work as long as the kernel exposes the same interfaces. Reports are welco
 
 ## Install
 
-Download the latest release and run the installer:
+**Debian, Ubuntu and derivatives:** download `kokpit_…_all.deb` from the
+[latest release](https://github.com/Cocoooooonut/kokpit/releases/latest) and install it:
+
+```sh
+sudo apt install ./kokpit_*_all.deb
+```
+
+apt installs the dependencies too. Update by installing a newer .deb, remove with `sudo apt remove kokpit`
+(`sudo apt purge kokpit` also deletes saved settings). An earlier `install.sh` install is replaced
+automatically and your settings are kept.
+
+**Other distributions:** download the source of the latest release and run the installer, which installs
+to `/usr/local`:
 
 ```sh
 curl -L https://github.com/Cocoooooonut/kokpit/archive/refs/tags/v0.2.0.tar.gz | tar xz
@@ -129,9 +141,10 @@ cd kokpit-0.2.0
 sudo ./install.sh
 ```
 
-To try the development version instead, `git clone` the repository and run `sudo ./install.sh` in it.
-
 Uninstall: `sudo ./uninstall.sh` (add `--purge` to also delete saved settings).
+
+To try the development version, `git clone` the repository and run `sudo ./install.sh` in it,
+or build a package with `tools/build-deb.sh` (needs only `dpkg-deb` and Python).
 
 ## Command line
 

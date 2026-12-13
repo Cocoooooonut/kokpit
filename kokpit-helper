@@ -47,8 +47,12 @@ def _setup_language(argv):
         lang, argv = argv[1], argv[2:]
     if lang and not re.fullmatch(r"[a-z]{2,3}", lang):
         lang = None
-    localedir = "/usr/local/share/locale"
-    dev = os.path.join(os.path.dirname(os.path.realpath(__file__)), "locale")
+    here = os.path.dirname(os.path.realpath(__file__))
+    # Installed as PREFIX/libexec/kokpit-helper (PREFIX is /usr for the .deb, /usr/local for install.sh).
+    localedir = os.path.dirname(here) + "/share/locale"
+    if not os.path.isdir(localedir):
+        localedir = "/usr/local/share/locale"
+    dev = os.path.join(here, "locale")
     if os.getuid() != 0 and os.path.isdir(dev):
         localedir = dev
     t = gettext.translation("kokpit", localedir, languages=[lang] if lang else ["en"], fallback=True)

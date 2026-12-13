@@ -4,11 +4,11 @@ import json
 import os
 import subprocess
 
-from i18n import _, effective_language
+from i18n import _, effective_language, install_prefix
 
 ROOT = os.environ.get("KOKPIT_TEST_ROOT", "")
 WMI = ROOT + "/sys/devices/platform/asus-nb-wmi"
-HELPER = os.environ.get("KOKPIT_HELPER", "/usr/local/libexec/kokpit-helper")
+HELPER = os.environ.get("KOKPIT_HELPER", install_prefix() + "/libexec/kokpit-helper")
 STATE_FILE = os.environ.get("KOKPIT_TEST_STATE", "/etc/kokpit/state.json")
 
 PROFILE_NAMES = {
@@ -189,6 +189,8 @@ def dgpu():
     """dGPU state without waking it up (we never call nvidia-smi)."""
     disabled = wmi("dgpu_disable")
     dev = nvidia_pci()
+    if disabled is None and not dev:
+        return {"state": "none", "text": _("None"), "hint": None}
     if disabled == 1 or not dev:
         return {"state": "off", "text": _("Off (Eco)"), "hint": None}
     driver = os.path.basename(os.readlink(dev + "/driver")) if os.path.exists(dev + "/driver") else None

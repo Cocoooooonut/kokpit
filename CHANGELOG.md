@@ -5,6 +5,13 @@ command names or file formats; such changes are listed here.
 
 ## Unreleased (0.3.0)
 
+- Debian package: `kokpit_…_all.deb` is attached to every release and installs to `/usr` with its
+  dependencies. `tools/build-deb.sh` builds it. It replaces an earlier `install.sh` install and keeps
+  the saved settings.
+- Every change on GitHub is checked automatically: Python, translations, shell scripts, the command line
+  on a machine without ASUS hardware, and installing and removing the .deb.
+- Machines without a dedicated GPU show "None" instead of "Off (Eco)".
+
 ## 0.2.0 (2026-12-13)
 
 - Wide windows use two columns instead of one narrow strip in the middle.

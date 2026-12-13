@@ -2,6 +2,10 @@
 # Remove Kokpit. Run: sudo ./uninstall.sh  (add --purge to delete saved settings too)
 set -e
 [ "$(id -u)" = 0 ] || { echo "Run with sudo: sudo ./uninstall.sh"; exit 1; }
+if dpkg-query -W -f='${Status}' kokpit 2>/dev/null | grep -q "ok installed"; then
+    echo "Kokpit is installed as a .deb package. Remove it with: sudo apt remove kokpit"
+    exit 1
+fi
 systemctl disable kokpit-restore.service 2>/dev/null || true
 rm -f /usr/local/libexec/kokpit-helper /usr/local/libexec/kokpit-driver-helper /usr/local/bin/kokpit \
       /usr/share/polkit-1/actions/cz.kokpit.helper.policy \

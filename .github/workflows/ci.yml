@@ -1,0 +1,75 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GTK 4 and libadwaita
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
+
+      - name: Python compiles
+        run: |
+          for f in *.py tools/*.py; do python3 -m py_compile "$f"; done
+          python3 -c "import ast; ast.parse(open('kokpit-helper').read())"
+
+      - name: Every string is translated
+        run: python3 tools/i18n.py check
+
+      - name: Shell scripts parse
+        run: for f in install.sh uninstall.sh tools/build-deb.sh; do sh -n "$f"; done
+
+      - name: Command line runs on a machine without ASUS hardware
+        env:
+          KOKPIT_TEST_ROOT: /nonexistent
+        run: |
+          python3 kokpit.py --version
+          python3 kokpit.py status
+          python3 kokpit.py status --json | python3 -m json.tool > /dev/null
+          LANGUAGE=cs python3 kokpit.py status
+
+      - name: Build the .deb
+        run: tools/build-deb.sh
+
+      - name: Install the .deb and run it
+        run: |
+          sudo apt-get install -y ./dist/kokpit_*_all.deb
+          kokpit --version
+          KOKPIT_TEST_ROOT=/nonexistent kokpit status
+          grep -q /usr/libexec/kokpit-helper /usr/share/polkit-1/actions/cz.kokpit.helper.policy
+          sudo apt-get remove -y kokpit
+          test ! -e /usr/lib/kokpit
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kokpit-deb
+          path: dist/*.deb
+
+  release:
+    # Attach the .deb to a published GitHub release.
+    if: github.event_name == 'release'
+    needs: check
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: kokpit-deb
+          path: dist
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/*.deb --clobber --repo "${{ github.repository }}"

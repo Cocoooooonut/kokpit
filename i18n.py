@@ -16,9 +16,22 @@ _CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("
                        "kokpit", "settings.json")
 
 
+def install_prefix():
+    """/usr for the .deb package, /usr/local for install.sh.
+
+    The modules live in PREFIX/lib/kokpit. From a git checkout, use whichever install exists.
+    """
+    if os.path.basename(_HERE) == "kokpit" and os.path.basename(os.path.dirname(_HERE)) == "lib":
+        return os.path.dirname(os.path.dirname(_HERE))
+    for prefix in ("/usr", "/usr/local"):
+        if os.path.exists(prefix + "/libexec/kokpit-helper"):
+            return prefix
+    return "/usr/local"
+
+
 def localedir():
     dev = os.path.join(_HERE, "locale")  # running from a git checkout
-    return dev if os.path.isdir(dev) else "/usr/local/share/locale"
+    return dev if os.path.isdir(dev) else install_prefix() + "/share/locale"
 
 
 def load_settings():
