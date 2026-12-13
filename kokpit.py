@@ -1214,10 +1214,11 @@ class Window(Adw.ApplicationWindow):
     def add_aura_rows(self, g):
         st = hw.saved_state()
         self.aura = dict({"mode": "static", "colour": "ff0000", "speed": "med"}, **st.get("aura", {}))
-        mode_ids = [m for m, name in hw.AURA_MODES]
+        modes = hw.aura_modes()
+        mode_ids = [m for m, name in modes]
         speed_ids = [s for s, name in hw.AURA_SPEEDS]
 
-        effect = Adw.ComboRow(title=_("Effect"), model=Gtk.StringList.new([n for m, n in hw.AURA_MODES]))
+        effect = Adw.ComboRow(title=_("Effect"), model=Gtk.StringList.new([n for m, n in modes]))
         effect.set_selected(mode_ids.index(self.aura["mode"]) if self.aura["mode"] in mode_ids else 0)
         g.add(effect)
 

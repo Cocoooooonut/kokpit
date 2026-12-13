@@ -131,6 +131,19 @@ def aura_hidraw():
     return None
 
 
+# Boards whose keyboard backlight is a single zone: the whole keyboard shows one colour, so the
+# firmware can't draw a wave across it and shows a plain colour instead (tested on GV601RM).
+SINGLE_ZONE_BOARDS = ("GV601R",)
+
+
+def aura_modes():
+    """The lighting effects this keyboard can actually show."""
+    board = (_read(ROOT + "/sys/class/dmi/id/board_name", "") or "").strip()
+    if board.startswith(SINGLE_ZONE_BOARDS):
+        return [(m, name) for m, name in AURA_MODES if m != "wave"]
+    return AURA_MODES
+
+
 def aura_power_supported():
     """Lighting per power state uses a newer packet layout (2021+ keyboards)."""
     dev = aura_hidraw()

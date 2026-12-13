@@ -16,7 +16,7 @@ msgstr "Vyvážená"
 msgid "Cool"
 msgstr "Chladná"
 
-#: kokpit.py:134 hw.py:155
+#: kokpit.py:134 hw.py:168
 msgid "Off"
 msgstr "Vypnuto"
 
@@ -36,7 +36,7 @@ msgstr "Vysoké"
 msgid "Adds NVIDIA's official repository, downloads about 500 MB and builds a kernel module."
 msgstr "Přidá oficiální repozitář NVIDIE, stáhne zhruba 500 MB a zkompiluje modul jádra."
 
-#: kokpit.py:1313
+#: kokpit.py:1314
 msgid "Press a key or a combination…"
 msgstr "Stiskni klávesu nebo kombinaci…"
 
@@ -104,7 +104,7 @@ msgstr "Použít tuhle křivku pro všechny ventilátory"
 msgid "All fans use this curve"
 msgstr "Všechny ventilátory teď mají tuhle křivku"
 
-#: kokpit.py:703 kokpit.py:866 kokpit.py:992 kokpit.py:968 kokpit.py:1304
+#: kokpit.py:703 kokpit.py:866 kokpit.py:992 kokpit.py:968 kokpit.py:1305
 msgid "Cancel"
 msgstr "Zrušit"
 
@@ -304,7 +304,7 @@ msgstr "Aktualizace zůstanou ve větvi 595."
 msgid "Updates always go to the newest version."
 msgstr "Aktualizace půjdou vždy na nejnovější verzi."
 
-#: kokpit.py:867 kokpit.py:1293
+#: kokpit.py:867 kokpit.py:1294
 msgid "Remove"
 msgstr "Odebrat"
 
@@ -392,47 +392,47 @@ msgstr "Uložené nastavení"
 msgid "Version"
 msgstr "Verze"
 
-#: kokpit.py:1220
+#: kokpit.py:1221
 msgid "Effect"
 msgstr "Efekt"
 
-#: kokpit.py:1224
+#: kokpit.py:1225
 msgid "Colour"
 msgstr "Barva"
 
-#: kokpit.py:1233
+#: kokpit.py:1234
 msgid "Speed"
 msgstr "Rychlost"
 
-#: kokpit.py:1301
+#: kokpit.py:1302
 msgid "New binding"
 msgstr "Nová zkratka"
 
-#: kokpit.py:1306
+#: kokpit.py:1307
 msgid "Add"
 msgstr "Přidat"
 
-#: kokpit.py:1314
+#: kokpit.py:1315
 msgid "Key"
 msgstr "Klávesa"
 
-#: kokpit.py:1315
+#: kokpit.py:1316
 msgid "Waiting for a key"
 msgstr "Čekám na stisk"
 
-#: kokpit.py:1317
+#: kokpit.py:1318
 msgid "Again"
 msgstr "Znovu"
 
-#: kokpit.py:1320
+#: kokpit.py:1321
 msgid "Action"
 msgstr "Akce"
 
-#: kokpit.py:1323
+#: kokpit.py:1324
 msgid "Command"
 msgstr "Příkaz"
 
-#: kokpit.py:1371
+#: kokpit.py:1372
 msgid "Binding added"
 msgstr "Zkratka přidána"
 
@@ -600,23 +600,23 @@ msgstr "Nad touto teplotou grafika zpomalí"
 msgid "Add a binding"
 msgstr "Přidat zkratku"
 
-#: kokpit.py:1257
+#: kokpit.py:1258
 msgid "When the keyboard lights up"
 msgstr "Kdy klávesnice svítí"
 
-#: kokpit.py:1285
+#: kokpit.py:1286
 msgid "No bindings yet"
 msgstr "Zatím žádné zkratky"
 
-#: kokpit.py:1285
+#: kokpit.py:1286
 msgid "Add one with the + button"
 msgstr "Přidej je tlačítkem +"
 
-#: kokpit.py:1427
+#: kokpit.py:1428
 msgid "Custom fan curves loaded again"
 msgstr "Vlastní křivky ventilátorů znovu nahrány"
 
-#: kokpit.py:56 kokpit.py:1382 kokpit.py:1415
+#: kokpit.py:56 kokpit.py:1383 kokpit.py:1416
 msgid "{rpm} RPM"
 msgstr "{rpm} ot/min"
 
@@ -668,15 +668,15 @@ msgstr "Obraz se neotočí, když notebook překlopíš do režimu tabletu nebo 
 msgid "Brightness"
 msgstr "Jas"
 
-#: kokpit.py:1290
+#: kokpit.py:1291
 msgid "ROG key"
 msgstr "Klávesa ROG"
 
-#: kokpit.py:1292
+#: kokpit.py:1293
 msgid "No key"
 msgstr "Bez klávesy"
 
-#: kokpit.py:1455
+#: kokpit.py:1456
 msgid "Kokpit contributors"
 msgstr "Přispěvatelé projektu Kokpit"
 
@@ -732,15 +732,15 @@ msgstr "Nepodařilo se spustit: {error}"
 msgid "Eco can be turned on after rebooting into Hybrid mode"
 msgstr "Eco půjde zapnout po restartu v hybridním režimu"
 
-#: kokpit.py:1321
+#: kokpit.py:1322
 msgid "Custom command…"
 msgstr "Vlastní příkaz…"
 
-#: kokpit.py:1447
+#: kokpit.py:1448
 msgid "The ROG key now opens Kokpit. You can change it on the Device page."
 msgstr "Klávesa ROG teď otevírá Kokpit. Změnit to můžeš na stránce Zařízení."
 
-#: kokpit.py:1460
+#: kokpit.py:1461
 msgid "Unofficial and not affiliated with ASUS or NVIDIA. Provided without any warranty: it changes firmware settings and installs drivers, so use it at your own risk."
 msgstr "Neoficiální projekt bez vazby na ASUS či NVIDII. Bez jakékoli záruky: mění nastavení firmwaru a instaluje ovladače, používáš ho na vlastní riziko."
 
@@ -752,7 +752,7 @@ msgstr "Nabíjím na 100 % do příštího restartu"
 msgid "The battery will charge up to {limit} %"
 msgstr "Baterie se bude nabíjet do {limit} %"
 
-#: kokpit.py:1458
+#: kokpit.py:1459
 msgid "Control center for ASUS gaming laptops on Linux. No background services, no ads, no telemetry."
 msgstr "Ovládání herních notebooků ASUS na Linuxu. Bez služeb na pozadí, bez reklam a bez telemetrie."
 
@@ -860,83 +860,83 @@ msgstr "Trochu vybíjí baterii"
 msgid "While shutting down"
 msgstr "Při vypínání"
 
-#: hw.py:155
+#: hw.py:168
 msgid "One backlight zone, like a regular display"
 msgstr "Jedna zóna podsvícení jako u běžného displeje"
 
-#: hw.py:156
+#: hw.py:169
 msgid "Multi-zone"
 msgstr "Vícezónové"
 
-#: hw.py:156
+#: hw.py:169
 msgid "Hundreds of zones dim separately: deep blacks, best for HDR"
 msgstr "Stovky zón se stmívají zvlášť: hluboká černá, nejlepší pro HDR"
 
-#: hw.py:157
+#: hw.py:170
 msgid "Multi-zone strong"
 msgstr "Vícezónové silné"
 
-#: hw.py:157
+#: hw.py:170
 msgid "Stronger dimming, more contrast, more visible halos"
 msgstr "Silnější stmívání, víc kontrastu, viditelnější svatozáře"
 
-#: hw.py:252
+#: hw.py:265
 msgid "NVIDIA 595"
 msgstr "NVIDIA 595"
 
-#: hw.py:252
+#: hw.py:265
 msgid "Recommended"
 msgstr "Doporučeno"
 
-#: hw.py:253
+#: hw.py:266
 msgid "Official driver with open kernel modules from NVIDIA's repository for Debian 13. Stable branch with the December security fix (CVE-2026-65152)."
 msgstr "Oficiální ovladač s otevřenými moduly jádra z repozitáře NVIDIE pro Debian 13. Stabilní větev s prosincovou bezpečnostní opravou (CVE-2026-65152)."
 
-#: hw.py:255
+#: hw.py:268
 msgid "NVIDIA latest"
 msgstr "NVIDIA nejnovější"
 
-#: hw.py:255
+#: hw.py:268
 msgid "Slightly experimental"
 msgstr "Mírně experimentální"
 
-#: hw.py:256
+#: hw.py:269
 msgid "Newest version from NVIDIA's repository. New features first, but security fixes sometimes only arrive in the next release."
 msgstr "Nejnovější verze z repozitáře NVIDIE. Novinky dřív, ale bezpečnostní opravy někdy dorazí až v další verzi."
 
-#: hw.py:258
+#: hw.py:271
 msgid "NVK (open source)"
 msgstr "NVK (open source)"
 
-#: hw.py:258
+#: hw.py:271
 msgid "Experimental"
 msgstr "Experimentální"
 
-#: hw.py:259
+#: hw.py:272
 msgid "Fully open nouveau and NVK driver from Mesa, nothing from third-party sources. Vulkan works, but games run slower and there is no CUDA or NVENC."
 msgstr "Plně otevřený ovladač nouveau a NVK z Mesy, nic z cizích zdrojů. Vulkan funguje, ale hry běží pomaleji a chybí CUDA i NVENC."
 
-#: hw.py:261
+#: hw.py:274
 msgid "Debian 550"
 msgstr "Debian 550"
 
-#: hw.py:261
+#: hw.py:274
 msgid "Not recommended"
 msgstr "Nedoporučeno"
 
-#: hw.py:262
+#: hw.py:275
 msgid "The only driver straight from Debian's repository. According to the Debian wiki it is no longer maintained and has known security issues."
 msgstr "Jediný ovladač přímo z repozitáře Debianu. Podle wiki Debianu už není udržovaný a má známé bezpečnostní chyby."
 
-#: hw.py:173
+#: hw.py:186
 msgid "Off (Eco)"
 msgstr "Vypnutá (Eco)"
 
-#: hw.py:177
+#: hw.py:190
 msgid "On, no driver"
 msgstr "Zapnutá, bez ovladače"
 
-#: hw.py:178
+#: hw.py:191
 msgid "Without a driver it can't go to sleep and drains the battery."
 msgstr "Bez ovladače nemůže usnout a vybíjí baterii."
 
@@ -956,11 +956,11 @@ msgstr "Nabito"
 msgid "Not charging (limit)"
 msgstr "Nenabíjí se (limit)"
 
-#: hw.py:181
+#: hw.py:194
 msgid "Active ({driver})"
 msgstr "Aktivní ({driver})"
 
-#: hw.py:180
+#: hw.py:193
 msgid "Sleeping ({driver})"
 msgstr "Spí ({driver})"
 
