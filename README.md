@@ -15,6 +15,23 @@ in one native GTK4 / libadwaita window.
 > It was developed mainly on the hardware I have access to: an **ASUS ROG Flow X16
 > (GV601RM)** with a **Ryzen 7 6800HS** and an **RTX 3060**.
 
+## Disclaimer
+
+**Use at your own risk.** Kokpit is an unofficial hobby project, provided as is, without any warranty
+(see sections 15 and 16 of the [GPL](LICENSE)). Please read this before installing:
+
+- It changes firmware and hardware settings through the kernel: performance modes, fan curves, charge
+  limit, GPU MUX and Eco mode. A wrong GPU mode can leave you with a black screen until the next
+  reboot or a BIOS reset, and an aggressive custom fan curve can let the laptop run hot.
+  The values Kokpit accepts are limited and checked, but the firmware is ASUS's, not ours.
+- The NVIDIA driver manager runs `apt` as root: it removes the current driver, adds NVIDIA's apt
+  repository and builds a kernel module. Make sure you have a way back (a backup, a live USB,
+  or at least a TTY login) before switching drivers.
+- Most of the code was written by an AI (Claude) and tested on a single machine (see above).
+  Other models may expose the same interfaces with different behaviour.
+- Kokpit is not affiliated with, endorsed by or supported by ASUS or NVIDIA. Don't ask their support
+  about it; open an [issue](https://github.com/Cocoooooonut/kokpit/issues) here instead.
+
 ## Design principles
 
 The list below comes from the most common complaints about Armoury Crate on forums and Reddit:

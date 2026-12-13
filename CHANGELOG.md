@@ -18,3 +18,4 @@ First release. Tested on a ROG Flow X16 (GV601RM) with Debian 13 and GNOME.
 - Key bindings for ASUS keys (such as the ROG key) as GNOME custom shortcuts.
 - Translations: English and Czech. Follows the system language; can be changed in the app.
 - Command line: `kokpit status [--json]`, `profile`, `charge`, `kbd`, `toggle`, `--version`.
+- Disclaimer in the README and the About dialog.

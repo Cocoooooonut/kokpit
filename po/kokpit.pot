@@ -526,10 +526,6 @@ msgstr ""
 msgid "Kokpit contributors"
 msgstr ""
 
-#: kokpit.py:1114
-msgid "Control center for ASUS gaming laptops on Linux. No background services, no ads, no telemetry."
-msgstr ""
-
 #: kokpit.py:60
 msgid "{capacity} % – {status}, limit {limit} %"
 msgstr ""
@@ -590,12 +586,20 @@ msgstr ""
 msgid "Custom command…"
 msgstr ""
 
+#: kokpit.py:1116
+msgid "Unofficial and not affiliated with ASUS or NVIDIA. Provided without any warranty: it changes firmware settings and installs drivers, so use it at your own risk."
+msgstr ""
+
 #: kokpit.py:360
 msgid "Charging to 100 % until the next reboot"
 msgstr ""
 
 #: kokpit.py:390
 msgid "The battery will charge up to {limit} %"
+msgstr ""
+
+#: kokpit.py:1114
+msgid "Control center for ASUS gaming laptops on Linux. No background services, no ads, no telemetry."
 msgstr ""
 
 #: hw.py:20

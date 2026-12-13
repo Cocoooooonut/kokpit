@@ -528,10 +528,6 @@ msgstr "Bez klávesy"
 msgid "Kokpit contributors"
 msgstr "Přispěvatelé projektu Kokpit"
 
-#: kokpit.py:1114
-msgid "Control center for ASUS gaming laptops on Linux. No background services, no ads, no telemetry."
-msgstr "Ovládání herních notebooků ASUS na Linuxu. Bez služeb na pozadí, bez reklam a bez telemetrie."
-
 #: kokpit.py:60
 msgid "{capacity} % – {status}, limit {limit} %"
 msgstr "{capacity} % – {status}, limit {limit} %"
@@ -592,6 +588,10 @@ msgstr "Eco půjde zapnout po restartu v hybridním režimu"
 msgid "Custom command…"
 msgstr "Vlastní příkaz…"
 
+#: kokpit.py:1116
+msgid "Unofficial and not affiliated with ASUS or NVIDIA. Provided without any warranty: it changes firmware settings and installs drivers, so use it at your own risk."
+msgstr "Neoficiální projekt bez vazby na ASUS či NVIDII. Bez jakékoli záruky: mění nastavení firmwaru a instaluje ovladače, používáš ho na vlastní riziko."
+
 #: kokpit.py:360
 msgid "Charging to 100 % until the next reboot"
 msgstr "Nabíjím na 100 % do příštího restartu"
@@ -599,6 +599,10 @@ msgstr "Nabíjím na 100 % do příštího restartu"
 #: kokpit.py:390
 msgid "The battery will charge up to {limit} %"
 msgstr "Baterie se bude nabíjet do {limit} %"
+
+#: kokpit.py:1114
+msgid "Control center for ASUS gaming laptops on Linux. No background services, no ads, no telemetry."
+msgstr "Ovládání herních notebooků ASUS na Linuxu. Bez služeb na pozadí, bez reklam a bez telemetrie."
 
 #: hw.py:20
 msgid "CPU fan"

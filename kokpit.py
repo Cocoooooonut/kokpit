@@ -1112,7 +1112,9 @@ class App(Adw.Application):
             website="https://github.com/Cocoooooonut/kokpit",
             issue_url="https://github.com/Cocoooooonut/kokpit/issues",
             comments=_("Control center for ASUS gaming laptops on Linux. "
-                       "No background services, no ads, no telemetry."),
+                       "No background services, no ads, no telemetry.") + "\n\n" +
+            _("Unofficial and not affiliated with ASUS or NVIDIA. Provided without any warranty: "
+              "it changes firmware settings and installs drivers, so use it at your own risk."),
         ).present(self.get_active_window())
 
 
