@@ -124,6 +124,11 @@ from gi.repository import Adw, Gdk, Gio, GLib, GObject, Gtk  # noqa: E402
 import display  # noqa: E402
 import keys  # noqa: E402
 
+# Fans whose curve follows the CPU temperature. Measured on GV601RM: with the dGPU asleep and the
+# CPU at 92 °C, the CPU and GPU fans ran at 6800 and 5000 RPM while the middle fan stood still,
+# so the middle fan follows the dGPU's temperature.
+CPU_TEMP_FANS = ("cpu", "gpu")
+
 PRESETS = {
     "quiet": [[40, 0], [50, 20], [60, 45], [68, 75], [75, 110], [82, 150], [88, 200], [95, 255]],
     "balanced": [[40, 20], [50, 45], [58, 70], [65, 100], [72, 135], [80, 175], [87, 220], [95, 255]],
@@ -608,13 +613,17 @@ class Window(Adw.ApplicationWindow):
         self.curve.others = [(hw.FAN_NAMES[f], self.edit[f]) for f in self.fan_ids
                              if f != fan and self.fan_kind[f] != "unknown"]
         self.curve.faint = self.fan_kind[fan] == "unknown"
-        self.curve.temp = hw.sensors()["temps"].get("cpu") if fan == "cpu" else None
-        self.fan_status.set_label({
+        self.curve.temp = hw.sensors()["temps"].get("cpu") if fan in CPU_TEMP_FANS else None
+        status = {
             "custom": _("Custom curve"),
             "factory": _("Factory curve from the firmware. Drag a point to make your own."),
             "unknown": _("The factory curve for this mode isn't known yet: Kokpit reads it when the laptop "
                          "starts in this mode. The line is only a starting point for your own curve."),
-        }[self.fan_kind[fan]])
+        }[self.fan_kind[fan]]
+        if fan == "mid":
+            status += "\n" + _("This fan follows the dedicated graphics card's temperature, "
+                               "so it stands still while the card sleeps.")
+        self.fan_status.set_label(status)
         self.curve.queue_draw()
 
     def snapshot(self):
@@ -1409,7 +1418,7 @@ class Window(Adw.ApplicationWindow):
         self.updating = False
 
         if hasattr(self, "curve"):
-            self.curve.temp = s["temps"].get("cpu") if self.sel_fan_id == "cpu" else None
+            self.curve.temp = s["temps"].get("cpu") if self.sel_fan_id in CPU_TEMP_FANS else None
             self.curve.queue_draw()
             for f, lbl in self.fan_rpm.items():
                 rpm = s["fans"].get(f)

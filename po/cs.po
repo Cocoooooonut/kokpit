@@ -4,171 +4,171 @@ msgstr ""
 "Language: cs\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 
-#: kokpit.py:133
+#: kokpit.py:138
 msgid "Silent"
 msgstr "Tichá"
 
-#: kokpit.py:133
+#: kokpit.py:138
 msgid "Moderate"
 msgstr "Vyvážená"
 
-#: kokpit.py:133
+#: kokpit.py:138
 msgid "Cool"
 msgstr "Chladná"
 
-#: kokpit.py:134 hw.py:175
+#: kokpit.py:139 hw.py:175
 msgid "Off"
 msgstr "Vypnuto"
 
-#: kokpit.py:134
+#: kokpit.py:139
 msgid "Low"
 msgstr "Nízké"
 
-#: kokpit.py:134 hw.py:106
+#: kokpit.py:139 hw.py:106
 msgid "Medium"
 msgstr "Střední"
 
-#: kokpit.py:134
+#: kokpit.py:139
 msgid "High"
 msgstr "Vysoké"
 
-#: kokpit.py:852
+#: kokpit.py:861
 msgid "Adds NVIDIA's official repository, downloads about 500 MB and builds a kernel module."
 msgstr "Přidá oficiální repozitář NVIDIE, stáhne zhruba 500 MB a zkompiluje modul jádra."
 
-#: kokpit.py:1314
+#: kokpit.py:1323
 msgid "Press a key or a combination…"
 msgstr "Stiskni klávesu nebo kombinaci…"
 
-#: kokpit.py:54 kokpit.py:439 hw.py:21
+#: kokpit.py:54 kokpit.py:444 hw.py:21
 msgid "CPU"
 msgstr "Procesor"
 
-#: kokpit.py:54 kokpit.py:439
+#: kokpit.py:54 kokpit.py:444
 msgid "Integrated GPU"
 msgstr "Integrovaná grafika"
 
-#: kokpit.py:308
+#: kokpit.py:313
 msgid "About Kokpit"
 msgstr "O aplikaci Kokpit"
 
-#: kokpit.py:324
+#: kokpit.py:329
 msgid "Overview"
 msgstr "Přehled"
 
-#: kokpit.py:329
+#: kokpit.py:334
 msgid "Display"
 msgstr "Displej"
 
-#: kokpit.py:330
+#: kokpit.py:335
 msgid "Device"
 msgstr "Zařízení"
 
-#: kokpit.py:393 kokpit.py:490
+#: kokpit.py:398 kokpit.py:495
 msgid "Performance mode"
 msgstr "Režim výkonu"
 
-#: kokpit.py:393
+#: kokpit.py:398
 msgid "Fn+F5 and the GNOME battery menu switch the same modes."
 msgstr "Totéž přepíná Fn+F5 i nabídka baterie v GNOME."
 
-#: kokpit.py:436
+#: kokpit.py:441
 msgid "Sensors"
 msgstr "Senzory"
 
-#: kokpit.py:489
+#: kokpit.py:494
 msgid "Fan control"
 msgstr "Řízení ventilátorů"
 
-#: kokpit.py:504
+#: kokpit.py:509
 msgid "Curves"
 msgstr "Křivky"
 
-#: kokpit.py:504
+#: kokpit.py:509
 msgid "Drag a point and let go: the change applies right away."
 msgstr "Chyť bod a pusť ho: změna se hned použije."
 
-#: kokpit.py:558
+#: kokpit.py:563
 msgid "For all fans"
 msgstr "Pro všechny ventilátory"
 
-#: kokpit.py:567
+#: kokpit.py:572
 msgid "Save as slot…"
 msgstr "Uložit jako slot…"
 
-#: kokpit.py:575
+#: kokpit.py:580
 msgid "Use this curve for all fans"
 msgstr "Použít tuhle křivku pro všechny ventilátory"
 
-#: kokpit.py:695
+#: kokpit.py:704
 msgid "All fans use this curve"
 msgstr "Všechny ventilátory teď mají tuhle křivku"
 
-#: kokpit.py:703 kokpit.py:866 kokpit.py:992 kokpit.py:968 kokpit.py:1305
+#: kokpit.py:712 kokpit.py:875 kokpit.py:1001 kokpit.py:977 kokpit.py:1314
 msgid "Cancel"
 msgstr "Zrušit"
 
-#: kokpit.py:704
+#: kokpit.py:713
 msgid "Save"
 msgstr "Uložit"
 
-#: kokpit.py:740
+#: kokpit.py:749
 msgid "Graphics mode"
 msgstr "Režim grafiky"
 
-#: kokpit.py:759 kokpit.py:410
+#: kokpit.py:768 kokpit.py:415
 msgid "Status"
 msgstr "Stav"
 
-#: kokpit.py:789 kokpit.py:875 kokpit.py:780
+#: kokpit.py:798 kokpit.py:884 kokpit.py:789
 msgid "NVIDIA driver"
 msgstr "Ovladač NVIDIA"
 
-#: kokpit.py:790
+#: kokpit.py:799
 msgid "Installed only from official sources: NVIDIA's or Debian's repository."
 msgstr "Instaluje se jen z oficiálních zdrojů: z repozitáře NVIDIE nebo Debianu."
 
-#: kokpit.py:856
+#: kokpit.py:865
 msgid "Unblocks the open-source nouveau driver. Removes the NVIDIA driver if there is one."
 msgstr "Odblokuje open-source ovladač nouveau. Případný ovladač NVIDIA odebere."
 
-#: kokpit.py:857
+#: kokpit.py:866
 msgid "Enables the contrib and non-free repositories and installs Debian's 550 driver. This branch no longer gets security fixes."
 msgstr "Zapne v systému repozitáře contrib a non-free a nainstaluje ovladač 550 z Debianu. Tahle větev už nedostává bezpečnostní opravy."
 
-#: kokpit.py:859
+#: kokpit.py:868
 msgid "Removes the NVIDIA driver and the repository Kokpit added. The GPU will then have no driver."
 msgstr "Odebere ovladač NVIDIA i repozitář, který Kokpit přidal. Grafika pak zůstane bez ovladače."
 
-#: kokpit.py:863
+#: kokpit.py:872
 msgid "Remove the driver?"
 msgstr "Odebrat ovladač?"
 
-#: kokpit.py:993 kokpit.py:313 kokpit.py:887
+#: kokpit.py:1002 kokpit.py:318 kokpit.py:896
 msgid "Reboot"
 msgstr "Restartovat"
 
-#: kokpit.py:1006
+#: kokpit.py:1015
 msgid "Built-in display"
 msgstr "Vestavěný displej"
 
-#: kokpit.py:1071
+#: kokpit.py:1080
 msgid "Colours"
 msgstr "Barvy"
 
-#: kokpit.py:1111
+#: kokpit.py:1120
 msgid "Colour profile changed"
 msgstr "Barevný profil změněn"
 
-#: kokpit.py:1192
+#: kokpit.py:1201
 msgid "Application"
 msgstr "Aplikace"
 
-#: kokpit.py:1202
+#: kokpit.py:1211
 msgid "System"
 msgstr "Systém"
 
-#: kokpit.py:52 kokpit.py:1203
+#: kokpit.py:52 kokpit.py:1212
 msgid "Model"
 msgstr "Model"
 
@@ -180,443 +180,447 @@ msgstr "Režim"
 msgid "Mode: {name}"
 msgstr "Režim: {name}"
 
-#: kokpit.py:312
+#: kokpit.py:317
 msgid "The graphics change takes effect after a reboot"
 msgstr "Změna grafiky se projeví po restartu"
 
-#: kokpit.py:326
+#: kokpit.py:331
 msgid "Fans"
 msgstr "Ventilátory"
 
-#: kokpit.py:328
+#: kokpit.py:333
 msgid "Graphics"
 msgstr "Grafika"
 
-#: kokpit.py:352
+#: kokpit.py:357
 msgid "Undo"
 msgstr "Vrátit"
 
-#: kokpit.py:409 kokpit.py:60
+#: kokpit.py:414 kokpit.py:60
 msgid "Battery"
 msgstr "Baterie"
 
-#: kokpit.py:491
+#: kokpit.py:496
 msgid "Each mode has its own curves"
 msgstr "Každý režim má vlastní křivky"
 
-#: kokpit.py:498
+#: kokpit.py:503
 msgid "Custom fan curves"
 msgstr "Vlastní křivky ventilátorů"
 
-#: kokpit.py:499
+#: kokpit.py:504
 msgid "Off: the firmware controls the fans with its factory curves"
 msgstr "Vypnuto: otáčky řídí firmware podle továrních křivek"
 
-#: kokpit.py:547
+#: kokpit.py:552
 msgid "Presets"
 msgstr "Předvolby"
 
-#: kokpit.py:565
+#: kokpit.py:570
 msgid "Your slots"
 msgstr "Tvoje sloty"
 
-#: kokpit.py:574
+#: kokpit.py:579
 msgid "Delete slot"
 msgstr "Smazat slot"
 
-#: kokpit.py:632
-msgid "Change undone"
-msgstr "Změna vrácena"
-
-#: kokpit.py:657
-msgid "Custom curves on"
-msgstr "Vlastní křivky zapnuty"
-
-#: kokpit.py:698
-msgid "Save slot"
-msgstr "Uložit slot"
-
-#: kokpit.py:699
-msgid "A slot holds the curves of all fans as they are now. You'll find it in the Presets menu."
-msgstr "Slot obsahuje křivky všech ventilátorů tak, jak jsou teď. Najdeš ho v nabídce Předvolby."
-
-#: kokpit.py:701
-msgid "Name, e.g. Gaming or Night"
-msgstr "Název, třeba Hraní nebo Noc"
-
-#: kokpit.py:744
-msgid "Eco"
-msgstr "Eco"
-
-#: kokpit.py:744
-msgid "The dedicated GPU is completely off. Longest battery life."
-msgstr "Dedikovaná grafika je úplně vypnutá. Nejdelší výdrž na baterii."
-
-#: kokpit.py:745
-msgid "Hybrid"
-msgstr "Hybridní"
-
-#: kokpit.py:745
-msgid "The integrated GPU draws the screen, the dedicated one wakes up for games."
-msgstr "Obraz kreslí integrovaná grafika, dedikovaná se zapne jen na hry."
-
-#: kokpit.py:760
-msgid "NVIDIA dedicated GPU"
-msgstr "Dedikovaná grafika NVIDIA"
-
-#: kokpit.py:764
-msgid "The GPU is wasting power"
-msgstr "Grafika zbytečně bere energii"
-
-#: kokpit.py:766
-msgid "Turn on Eco"
-msgstr "Zapnout Eco"
-
-#: kokpit.py:791
-msgid "Now"
-msgstr "Teď"
-
-#: kokpit.py:810
-msgid "Community driver that removes NVIDIA's software locks (NVENC session limit, P2P, vGPU). Version 0.1 is very new and has only been tested on real hardware with a Tesla V100, so Kokpit does not install it."
-msgstr "Komunitní ovladač, který odstraňuje softwarové zámky NVIDIE (limit relací NVENC, P2P, vGPU). Verze 0.1 je úplně nová a na skutečném hardwaru byla otestovaná jen na Tesla V100, proto ji Kokpit neinstaluje sám."
-
-#: kokpit.py:818
-msgid "Remove driver"
-msgstr "Odebrat ovladač"
-
-#: kokpit.py:820 kokpit.py:835 kokpit.py:867
-msgid "Install"
-msgstr "Nainstalovat"
-
-#: kokpit.py:835 kokpit.py:969
-msgid "Switch"
-msgstr "Přepnout"
-
-#: kokpit.py:845
-msgid "No driver"
-msgstr "Žádný ovladač"
-
-#: kokpit.py:854
-msgid "Updates stay on the 595 branch."
-msgstr "Aktualizace zůstanou ve větvi 595."
-
-#: kokpit.py:855
-msgid "Updates always go to the newest version."
-msgstr "Aktualizace půjdou vždy na nejnovější verzi."
-
-#: kokpit.py:867 kokpit.py:1294
-msgid "Remove"
-msgstr "Odebrat"
-
-#: kokpit.py:880
-msgid "Starting…"
-msgstr "Spouštím…"
-
-#: kokpit.py:885
-msgid "Details"
-msgstr "Podrobný výpis"
-
-#: kokpit.py:886
-msgid "Close"
-msgstr "Zavřít"
-
-#: kokpit.py:991
-msgid "Reboot the computer?"
-msgstr "Restartovat počítač?"
-
-#: kokpit.py:991
-msgid "Unsaved work will be lost."
-msgstr "Neuložená práce bude ztracena."
-
-#: kokpit.py:1061
-msgid "Refresh rate changed"
-msgstr "Obnovovací frekvence změněna"
-
-#: kokpit.py:1063 kokpit.py:1022
-msgid "The display setting could not be changed"
-msgstr "Nastavení displeje se nepodařilo změnit"
-
-#: kokpit.py:1075
-msgid "Accurate colours need a profile for your panel, for example from a calibration. GNOME before version 49 applies only its calibration curves."
-msgstr "Přesné barvy potřebují profil pro tvůj panel, třeba z kalibrace. GNOME starší než 49 z něj použije jen kalibrační křivky."
-
-#: kokpit.py:1077
-msgid "Accurate colours need a profile for your panel, for example from a calibration."
-msgstr "Přesné barvy potřebují profil pro tvůj panel, třeba z kalibrace."
-
-#: kokpit.py:1114
-msgid "ICC colour profiles"
-msgstr "Barevné profily ICC"
-
-#: kokpit.py:1119
-msgid "Import an ICC profile"
-msgstr "Importovat profil ICC"
-
-#: kokpit.py:1141
-msgid "Keyboard"
-msgstr "Klávesnice"
-
-#: kokpit.py:1153
-msgid "Sound"
-msgstr "Zvuk"
-
-#: kokpit.py:1163
-msgid "Only has an effect with the NVIDIA driver installed."
-msgstr "Projeví se jen s nainstalovaným ovladačem NVIDIA."
-
-#: kokpit.py:1181
-msgid "Key bindings"
-msgstr "Klávesové zkratky"
-
-#: kokpit.py:1182
-msgid "Assign actions to ASUS keys, such as the ROG key, or to any combination. Fn+F5 switches modes directly in the firmware and can't be assigned."
-msgstr "Přiřaď akce klávesám ASUS, třeba klávese ROG, nebo libovolné kombinaci. Fn+F5 přepíná režimy přímo ve firmwaru, ta se přiřadit nedá."
-
-#: kokpit.py:1194
-msgid "System default"
-msgstr "Podle systému"
-
-#: kokpit.py:1195
-msgid "Language"
-msgstr "Jazyk"
-
-#: kokpit.py:1203
-msgid "Kernel"
-msgstr "Jádro"
-
-#: kokpit.py:1204
-msgid "Saved settings"
-msgstr "Uložené nastavení"
-
-#: kokpit.py:1204
-msgid "Version"
-msgstr "Verze"
-
-#: kokpit.py:1221
-msgid "Effect"
-msgstr "Efekt"
-
-#: kokpit.py:1225
-msgid "Colour"
-msgstr "Barva"
-
-#: kokpit.py:1234
-msgid "Speed"
-msgstr "Rychlost"
-
-#: kokpit.py:1302
-msgid "New binding"
-msgstr "Nová zkratka"
-
-#: kokpit.py:1307
-msgid "Add"
-msgstr "Přidat"
-
-#: kokpit.py:1315
-msgid "Key"
-msgstr "Klávesa"
-
-#: kokpit.py:1316
-msgid "Waiting for a key"
-msgstr "Čekám na stisk"
-
-#: kokpit.py:1318
-msgid "Again"
-msgstr "Znovu"
-
-#: kokpit.py:1321
-msgid "Action"
-msgstr "Akce"
-
-#: kokpit.py:1324
-msgid "Command"
-msgstr "Příkaz"
-
-#: kokpit.py:1372
-msgid "Binding added"
-msgstr "Zkratka přidána"
-
-#: kokpit.py:310
-msgid "Main menu"
-msgstr "Hlavní nabídka"
-
-#: kokpit.py:422
-msgid "Charge up to (%)"
-msgstr "Nabíjet maximálně do (%)"
-
-#: kokpit.py:423
-msgid "If the laptop is mostly plugged in, 80 % extends battery life"
-msgstr "Když je notebook hlavně v zásuvce, 80 % prodlouží život baterie"
-
-#: kokpit.py:613
+#: kokpit.py:618
 msgid "Custom curve"
 msgstr "Vlastní křivka"
 
-#: kokpit.py:614
+#: kokpit.py:619
 msgid "Factory curve from the firmware. Drag a point to make your own."
 msgstr "Tovární křivka z firmwaru. Tažením bodu si vytvoříš vlastní."
 
-#: kokpit.py:615
+#: kokpit.py:620
 msgid "The factory curve for this mode isn't known yet: Kokpit reads it when the laptop starts in this mode. The line is only a starting point for your own curve."
 msgstr "Tovární křivku pro tento režim Kokpit zatím nezná: zjistí ji, až notebook v tomto režimu nastartuje. Čára je jen výchozí bod pro vlastní křivku."
 
-#: kokpit.py:671
+#: kokpit.py:624
+msgid "This fan follows the dedicated graphics card's temperature, so it stands still while the card sleeps."
+msgstr "Tenhle ventilátor se řídí teplotou samostatné grafické karty, takže když karta spí, stojí."
+
+#: kokpit.py:641
+msgid "Change undone"
+msgstr "Změna vrácena"
+
+#: kokpit.py:666
+msgid "Custom curves on"
+msgstr "Vlastní křivky zapnuty"
+
+#: kokpit.py:707
+msgid "Save slot"
+msgstr "Uložit slot"
+
+#: kokpit.py:708
+msgid "A slot holds the curves of all fans as they are now. You'll find it in the Presets menu."
+msgstr "Slot obsahuje křivky všech ventilátorů tak, jak jsou teď. Najdeš ho v nabídce Předvolby."
+
+#: kokpit.py:710
+msgid "Name, e.g. Gaming or Night"
+msgstr "Název, třeba Hraní nebo Noc"
+
+#: kokpit.py:753
+msgid "Eco"
+msgstr "Eco"
+
+#: kokpit.py:753
+msgid "The dedicated GPU is completely off. Longest battery life."
+msgstr "Dedikovaná grafika je úplně vypnutá. Nejdelší výdrž na baterii."
+
+#: kokpit.py:754
+msgid "Hybrid"
+msgstr "Hybridní"
+
+#: kokpit.py:754
+msgid "The integrated GPU draws the screen, the dedicated one wakes up for games."
+msgstr "Obraz kreslí integrovaná grafika, dedikovaná se zapne jen na hry."
+
+#: kokpit.py:769
+msgid "NVIDIA dedicated GPU"
+msgstr "Dedikovaná grafika NVIDIA"
+
+#: kokpit.py:773
+msgid "The GPU is wasting power"
+msgstr "Grafika zbytečně bere energii"
+
+#: kokpit.py:775
+msgid "Turn on Eco"
+msgstr "Zapnout Eco"
+
+#: kokpit.py:800
+msgid "Now"
+msgstr "Teď"
+
+#: kokpit.py:819
+msgid "Community driver that removes NVIDIA's software locks (NVENC session limit, P2P, vGPU). Version 0.1 is very new and has only been tested on real hardware with a Tesla V100, so Kokpit does not install it."
+msgstr "Komunitní ovladač, který odstraňuje softwarové zámky NVIDIE (limit relací NVENC, P2P, vGPU). Verze 0.1 je úplně nová a na skutečném hardwaru byla otestovaná jen na Tesla V100, proto ji Kokpit neinstaluje sám."
+
+#: kokpit.py:827
+msgid "Remove driver"
+msgstr "Odebrat ovladač"
+
+#: kokpit.py:829 kokpit.py:844 kokpit.py:876
+msgid "Install"
+msgstr "Nainstalovat"
+
+#: kokpit.py:844 kokpit.py:978
+msgid "Switch"
+msgstr "Přepnout"
+
+#: kokpit.py:854
+msgid "No driver"
+msgstr "Žádný ovladač"
+
+#: kokpit.py:863
+msgid "Updates stay on the 595 branch."
+msgstr "Aktualizace zůstanou ve větvi 595."
+
+#: kokpit.py:864
+msgid "Updates always go to the newest version."
+msgstr "Aktualizace půjdou vždy na nejnovější verzi."
+
+#: kokpit.py:876 kokpit.py:1303
+msgid "Remove"
+msgstr "Odebrat"
+
+#: kokpit.py:889
+msgid "Starting…"
+msgstr "Spouštím…"
+
+#: kokpit.py:894
+msgid "Details"
+msgstr "Podrobný výpis"
+
+#: kokpit.py:895
+msgid "Close"
+msgstr "Zavřít"
+
+#: kokpit.py:1000
+msgid "Reboot the computer?"
+msgstr "Restartovat počítač?"
+
+#: kokpit.py:1000
+msgid "Unsaved work will be lost."
+msgstr "Neuložená práce bude ztracena."
+
+#: kokpit.py:1070
+msgid "Refresh rate changed"
+msgstr "Obnovovací frekvence změněna"
+
+#: kokpit.py:1072 kokpit.py:1031
+msgid "The display setting could not be changed"
+msgstr "Nastavení displeje se nepodařilo změnit"
+
+#: kokpit.py:1084
+msgid "Accurate colours need a profile for your panel, for example from a calibration. GNOME before version 49 applies only its calibration curves."
+msgstr "Přesné barvy potřebují profil pro tvůj panel, třeba z kalibrace. GNOME starší než 49 z něj použije jen kalibrační křivky."
+
+#: kokpit.py:1086
+msgid "Accurate colours need a profile for your panel, for example from a calibration."
+msgstr "Přesné barvy potřebují profil pro tvůj panel, třeba z kalibrace."
+
+#: kokpit.py:1123
+msgid "ICC colour profiles"
+msgstr "Barevné profily ICC"
+
+#: kokpit.py:1128
+msgid "Import an ICC profile"
+msgstr "Importovat profil ICC"
+
+#: kokpit.py:1150
+msgid "Keyboard"
+msgstr "Klávesnice"
+
+#: kokpit.py:1162
+msgid "Sound"
+msgstr "Zvuk"
+
+#: kokpit.py:1172
+msgid "Only has an effect with the NVIDIA driver installed."
+msgstr "Projeví se jen s nainstalovaným ovladačem NVIDIA."
+
+#: kokpit.py:1190
+msgid "Key bindings"
+msgstr "Klávesové zkratky"
+
+#: kokpit.py:1191
+msgid "Assign actions to ASUS keys, such as the ROG key, or to any combination. Fn+F5 switches modes directly in the firmware and can't be assigned."
+msgstr "Přiřaď akce klávesám ASUS, třeba klávese ROG, nebo libovolné kombinaci. Fn+F5 přepíná režimy přímo ve firmwaru, ta se přiřadit nedá."
+
+#: kokpit.py:1203
+msgid "System default"
+msgstr "Podle systému"
+
+#: kokpit.py:1204
+msgid "Language"
+msgstr "Jazyk"
+
+#: kokpit.py:1212
+msgid "Kernel"
+msgstr "Jádro"
+
+#: kokpit.py:1213
+msgid "Saved settings"
+msgstr "Uložené nastavení"
+
+#: kokpit.py:1213
+msgid "Version"
+msgstr "Verze"
+
+#: kokpit.py:1230
+msgid "Effect"
+msgstr "Efekt"
+
+#: kokpit.py:1234
+msgid "Colour"
+msgstr "Barva"
+
+#: kokpit.py:1243
+msgid "Speed"
+msgstr "Rychlost"
+
+#: kokpit.py:1311
+msgid "New binding"
+msgstr "Nová zkratka"
+
+#: kokpit.py:1316
+msgid "Add"
+msgstr "Přidat"
+
+#: kokpit.py:1324
+msgid "Key"
+msgstr "Klávesa"
+
+#: kokpit.py:1325
+msgid "Waiting for a key"
+msgstr "Čekám na stisk"
+
+#: kokpit.py:1327
+msgid "Again"
+msgstr "Znovu"
+
+#: kokpit.py:1330
+msgid "Action"
+msgstr "Akce"
+
+#: kokpit.py:1333
+msgid "Command"
+msgstr "Příkaz"
+
+#: kokpit.py:1381
+msgid "Binding added"
+msgstr "Zkratka přidána"
+
+#: kokpit.py:315
+msgid "Main menu"
+msgstr "Hlavní nabídka"
+
+#: kokpit.py:427
+msgid "Charge up to (%)"
+msgstr "Nabíjet maximálně do (%)"
+
+#: kokpit.py:428
+msgid "If the laptop is mostly plugged in, 80 % extends battery life"
+msgstr "Když je notebook hlavně v zásuvce, 80 % prodlouží život baterie"
+
+#: kokpit.py:680
 msgid "Curve applied"
 msgstr "Křivka použita"
 
-#: kokpit.py:678
+#: kokpit.py:687
 msgid "Preset “{name}” applied"
 msgstr "Předvolba „{name}“ použita"
 
-#: kokpit.py:688
+#: kokpit.py:697
 msgid "Slot “{name}” applied"
 msgstr "Slot „{name}“ použit"
 
-#: kokpit.py:734
+#: kokpit.py:743
 msgid "Slot “{name}” deleted"
 msgstr "Slot „{name}“ smazán"
 
-#: kokpit.py:748
+#: kokpit.py:757
 msgid "dGPU only (MUX)"
 msgstr "Jen dedikovaná (MUX)"
 
-#: kokpit.py:749
+#: kokpit.py:758
 msgid "The display is wired straight to the NVIDIA GPU. Most FPS, higher power draw. Needs a reboot and the NVIDIA driver."
 msgstr "Displej je připojený přímo k NVIDII. Nejvíc FPS, vyšší spotřeba. Vyžaduje restart a ovladač NVIDIA."
 
-#: kokpit.py:771
+#: kokpit.py:780
 msgid "XG Mobile external GPU"
 msgstr "Externí grafika XG Mobile"
 
-#: kokpit.py:813
+#: kokpit.py:822
 msgid "Project"
 msgstr "Projekt"
 
-#: kokpit.py:864
+#: kokpit.py:873
 msgid "Install {driver}?"
 msgstr "Nainstalovat {driver}?"
 
-#: kokpit.py:865
+#: kokpit.py:874
 msgid "The change takes effect after a reboot."
 msgstr "Změna se projeví po restartu."
 
-#: kokpit.py:928
+#: kokpit.py:937
 msgid "It didn't work. See the details below."
 msgstr "Nepovedlo se. Podrobnosti jsou ve výpisu."
 
-#: kokpit.py:966
+#: kokpit.py:975
 msgid "Switch graphics mode?"
 msgstr "Přepnout režim grafiky?"
 
-#: kokpit.py:967
+#: kokpit.py:976
 msgid "The MUX change takes effect after the computer reboots."
 msgstr "Změna MUX se projeví až po restartu počítače."
 
-#: kokpit.py:1010
+#: kokpit.py:1019
 msgid "Refresh rate"
 msgstr "Obnovovací frekvence"
 
-#: kokpit.py:1011
+#: kokpit.py:1020
 msgid "A lower rate saves battery, a higher one is smoother"
 msgstr "Nižší šetří baterii, vyšší je plynulejší"
 
-#: kokpit.py:1018
+#: kokpit.py:1027
 msgid "High dynamic range. Brighter highlights in HDR videos and games; set brightness in GNOME as usual."
 msgstr "Vysoký dynamický rozsah. Jasnější světla v HDR videích a hrách, jas nastavuješ v GNOME jako obvykle."
 
-#: kokpit.py:1027
+#: kokpit.py:1036
 msgid "Mini-LED local dimming"
 msgstr "Lokální stmívání Mini-LED"
 
-#: kokpit.py:1036
+#: kokpit.py:1045
 msgid "Panel overdrive"
 msgstr "Overdrive displeje"
 
-#: kokpit.py:1036
+#: kokpit.py:1045
 msgid "Faster pixel response, sharper motion in games"
 msgstr "Rychlejší odezva pixelů, ostřejší pohyb ve hrách"
 
-#: kokpit.py:1047
+#: kokpit.py:1056
 msgid "Touch and rotation"
 msgstr "Dotyk a otáčení"
 
-#: kokpit.py:1079
+#: kokpit.py:1088
 msgid "Native (no profile)"
 msgstr "Nativní (bez profilu)"
 
-#: kokpit.py:1080
+#: kokpit.py:1089
 msgid "Colour profile"
 msgstr "Barevný profil"
 
-#: kokpit.py:1083
+#: kokpit.py:1092
 msgid "Import an ICC profile…"
 msgstr "Importovat profil ICC…"
 
-#: kokpit.py:1090
+#: kokpit.py:1099
 msgid "Night Light"
 msgstr "Noční světlo"
 
-#: kokpit.py:1090
+#: kokpit.py:1099
 msgid "Warmer colours in the evening, easier on the eyes"
 msgstr "Teplejší barvy večer, šetrnější k očím"
 
-#: kokpit.py:1093
+#: kokpit.py:1102
 msgid "Warmth"
 msgstr "Teplota barev"
 
-#: kokpit.py:1127
+#: kokpit.py:1136
 msgid "Profile imported. Reopen Kokpit to see it in the list."
 msgstr "Profil importován. V seznamu ho uvidíš po novém otevření Kokpitu."
 
-#: kokpit.py:1129
+#: kokpit.py:1138
 msgid "The profile could not be imported"
 msgstr "Profil se nepodařilo importovat"
 
-#: kokpit.py:1154
+#: kokpit.py:1163
 msgid "Boot sound"
 msgstr "Zvuk při zapnutí"
 
-#: kokpit.py:1154
+#: kokpit.py:1163
 msgid "The ROG sound when the computer starts"
 msgstr "Zvuk ROG při startu počítače"
 
-#: kokpit.py:1165
+#: kokpit.py:1174
 msgid "Dynamic Boost (W)"
 msgstr "Dynamic Boost (W)"
 
-#: kokpit.py:1166
+#: kokpit.py:1175
 msgid "How many extra watts the GPU may take from the CPU"
 msgstr "Kolik wattů navíc si grafika smí vzít od procesoru"
 
-#: kokpit.py:1167
+#: kokpit.py:1176
 msgid "Temperature target (°C)"
 msgstr "Cílová teplota (°C)"
 
-#: kokpit.py:1167
+#: kokpit.py:1176
 msgid "Above this temperature the GPU slows down"
 msgstr "Nad touto teplotou grafika zpomalí"
 
-#: kokpit.py:1184
+#: kokpit.py:1193
 msgid "Add a binding"
 msgstr "Přidat zkratku"
 
-#: kokpit.py:1258
+#: kokpit.py:1267
 msgid "When the keyboard lights up"
 msgstr "Kdy klávesnice svítí"
 
-#: kokpit.py:1286
+#: kokpit.py:1295
 msgid "No bindings yet"
 msgstr "Zatím žádné zkratky"
 
-#: kokpit.py:1286
+#: kokpit.py:1295
 msgid "Add one with the + button"
 msgstr "Přidej je tlačítkem +"
 
-#: kokpit.py:1428
+#: kokpit.py:1437
 msgid "Custom fan curves loaded again"
 msgstr "Vlastní křivky ventilátorů znovu nahrány"
 
-#: kokpit.py:56 kokpit.py:1383 kokpit.py:1416
+#: kokpit.py:56 kokpit.py:1392 kokpit.py:1425
 msgid "{rpm} RPM"
 msgstr "{rpm} ot/min"
 
@@ -624,59 +628,59 @@ msgstr "{rpm} ot/min"
 msgid "Keyboard backlight not found"
 msgstr "Podsvícení klávesnice nenalezeno"
 
-#: kokpit.py:415
+#: kokpit.py:420
 msgid "Battery health"
 msgstr "Zdraví baterie"
 
-#: kokpit.py:415
+#: kokpit.py:420
 msgid "Capacity compared to a new battery"
 msgstr "Kapacita oproti nové baterii"
 
-#: kokpit.py:426
+#: kokpit.py:431
 msgid "Charge to 100 % once"
 msgstr "Jednorázově nabít na 100 %"
 
-#: kokpit.py:427
+#: kokpit.py:432
 msgid "Your limit comes back after the next reboot"
 msgstr "Po restartu se vrátí nastavený limit"
 
-#: kokpit.py:428
+#: kokpit.py:433
 msgid "Charge"
 msgstr "Nabít"
 
-#: kokpit.py:718
+#: kokpit.py:727
 msgid "Slot “{name}” saved"
 msgstr "Slot „{name}“ uložen"
 
-#: kokpit.py:843
+#: kokpit.py:852
 msgid "{driver} (after reboot)"
 msgstr "{driver} (po restartu)"
 
-#: kokpit.py:963
+#: kokpit.py:972
 msgid "Graphics mode changed"
 msgstr "Režim grafiky změněn"
 
-#: kokpit.py:1048
+#: kokpit.py:1057
 msgid "Rotation lock"
 msgstr "Zámek otáčení"
 
-#: kokpit.py:1049
+#: kokpit.py:1058
 msgid "Keep the screen orientation when you turn the laptop into tablet or tent mode"
 msgstr "Obraz se neotočí, když notebook překlopíš do režimu tabletu nebo stanu"
 
-#: kokpit.py:1144
+#: kokpit.py:1153
 msgid "Brightness"
 msgstr "Jas"
 
-#: kokpit.py:1291
+#: kokpit.py:1300
 msgid "ROG key"
 msgstr "Klávesa ROG"
 
-#: kokpit.py:1293
+#: kokpit.py:1302
 msgid "No key"
 msgstr "Bez klávesy"
 
-#: kokpit.py:1456
+#: kokpit.py:1465
 msgid "Kokpit contributors"
 msgstr "Přispěvatelé projektu Kokpit"
 
@@ -700,59 +704,59 @@ msgstr "Zvuk při zapnutí zapnut"
 msgid "Boot sound off"
 msgstr "Zvuk při zapnutí vypnut"
 
-#: kokpit.py:361
+#: kokpit.py:366
 msgid "Could not start the helper: {error}"
 msgstr "Nepodařilo se spustit pomocníka: {error}"
 
-#: kokpit.py:371
+#: kokpit.py:376
 msgid "The change could not be applied"
 msgstr "Změnu se nepodařilo provést"
 
-#: kokpit.py:643
+#: kokpit.py:652
 msgid "Curves saved for this mode"
 msgstr "Křivky uloženy pro tento režim"
 
-#: kokpit.py:666
+#: kokpit.py:675
 msgid "The firmware controls the fans now"
 msgstr "Ventilátory teď řídí firmware"
 
-#: kokpit.py:781
+#: kokpit.py:790
 msgid "Driver management currently works on Debian 13 only"
 msgstr "Správa ovladačů zatím funguje jen na Debianu 13"
 
-#: kokpit.py:782
+#: kokpit.py:791
 msgid "On other distributions, install the driver with their own tool."
 msgstr "Na jiných distribucích nainstaluj ovladač jejich vlastním nástrojem."
 
-#: kokpit.py:905
+#: kokpit.py:914
 msgid "Could not start: {error}"
 msgstr "Nepodařilo se spustit: {error}"
 
-#: kokpit.py:952
+#: kokpit.py:961
 msgid "Eco can be turned on after rebooting into Hybrid mode"
 msgstr "Eco půjde zapnout po restartu v hybridním režimu"
 
-#: kokpit.py:1322
+#: kokpit.py:1331
 msgid "Custom command…"
 msgstr "Vlastní příkaz…"
 
-#: kokpit.py:1448
+#: kokpit.py:1457
 msgid "The ROG key now opens Kokpit. You can change it on the Device page."
 msgstr "Klávesa ROG teď otevírá Kokpit. Změnit to můžeš na stránce Zařízení."
 
-#: kokpit.py:1461
+#: kokpit.py:1470
 msgid "Unofficial and not affiliated with ASUS or NVIDIA. Provided without any warranty: it changes firmware settings and installs drivers, so use it at your own risk."
 msgstr "Neoficiální projekt bez vazby na ASUS či NVIDII. Bez jakékoli záruky: mění nastavení firmwaru a instaluje ovladače, používáš ho na vlastní riziko."
 
-#: kokpit.py:431
+#: kokpit.py:436
 msgid "Charging to 100 % until the next reboot"
 msgstr "Nabíjím na 100 % do příštího restartu"
 
-#: kokpit.py:462
+#: kokpit.py:467
 msgid "The battery will charge up to {limit} %"
 msgstr "Baterie se bude nabíjet do {limit} %"
 
-#: kokpit.py:1459
+#: kokpit.py:1468
 msgid "Control center for ASUS gaming laptops on Linux. No background services, no ads, no telemetry."
 msgstr "Ovládání herních notebooků ASUS na Linuxu. Bez služeb na pozadí, bez reklam a bez telemetrie."
 
