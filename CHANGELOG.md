@@ -14,6 +14,11 @@ command names or file formats; such changes are listed here.
 - Fans page redesigned: one switch per mode for all fans, every fan visible in one graph,
   changes apply when you let go of a point, Undo in the notification, presets and slots in one menu.
 - Fan slots are saved to `slots.json` (the old `sloty.json` is still read).
+- The fan graph shows each fan's real factory curve (recorded at boot, since the kernel reads it
+  only once) and says whether a fan runs on a factory or a custom curve.
+- The rainbow wave is offered only on keyboards that can show it: Kokpit asks the keyboard whether
+  its backlight is single-zone, zoned or per-key, the way G-Helper does.
+- The window has a minimum size (360 × 294) and fits a narrow window without cutting anything off.
 
 ## 0.1.0 (2026-12-13)
 

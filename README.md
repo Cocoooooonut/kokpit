@@ -157,11 +157,15 @@ so it needs no daemon and has no dependency on asusctl. Other projects can reuse
 - **`kokpit status --json`**: everything Kokpit knows about the machine as JSON, read without root
   and without waking up the dGPU.
 - **`kokpit-helper`**: a small, auditable root helper with a whitelist of settings and
-  validated values (`set KEY VALUE`, `fan-curve PROFILE FAN JSON`, `fan-reset`, `restore`),
+  validated values (`set KEY VALUE`, `fan-curve PROFILE FAN JSON`, `fan-reset`, `aura`, `aura-probe`, `restore`),
   exposed through polkit action `cz.kokpit.helper`.
 - **`/etc/kokpit/state.json`**: a plain JSON file with saved settings and per-profile fan curves.
 - **`~/.config/kokpit/slots.json`**: the user's fan curve slots. **`~/.config/kokpit/settings.json`**: app preferences (language).
 - **Key bindings** are ordinary GNOME custom shortcuts (paths containing `/kokpit`), visible in GNOME Settings too.
+
+The RGB keyboard protocol comes from the documentation and code of
+[asusctl](https://gitlab.com/asus-linux/asusctl) and [G-Helper](https://github.com/seerge/g-helper);
+thanks to both projects.
 
 Avoid running Kokpit and `asusd` at the same time for the same feature (e.g. fan curves),
 since both write to the same kernel files.
