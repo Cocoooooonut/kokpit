@@ -1,0 +1,12 @@
+[Unit]
+Description=Kokpit: tablet mode actions (keyboard backlight, performance mode)
+# Enabled by Kokpit only while "When folded into a tablet" is on.
+After=kokpit-restore.service power-profiles-daemon.service
+
+[Service]
+ExecStart=@LIBEXECDIR@/kokpit-helper tablet-watch
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical.target

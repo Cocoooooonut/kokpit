@@ -12,6 +12,8 @@ Usage:
   kokpit-helper [--lang CODE] aura MODE RRGGBB SPEED       (MODE: static|breathe|pulse|cycle|wave)
   kokpit-helper [--lang CODE] aura-probe                   (asks the keyboard what backlight it has)
   kokpit-helper [--lang CODE] aura-power BOOT AWAKE SLEEP SHUTDOWN   (each 0 or 1)
+  kokpit-helper [--lang CODE] tablet ON PROFILE KBD_OFF    (ON, KBD_OFF: 0|1; PROFILE: a mode or keep)
+  kokpit-helper tablet-watch                               (run by systemd while tablet actions are on)
   kokpit-helper restore                                    (run by systemd at boot)
   kokpit-driver-helper [--lang CODE] driver nvidia-595|nvidia-latest|nvk|debian-550
   kokpit-driver-helper [--lang CODE] driver-remove
@@ -23,6 +25,7 @@ import json
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -356,6 +359,98 @@ def current_profile():
     return read(ROOT + "/sys/firmware/acpi/platform_profile")
 
 
+# ---------- tablet mode ----------
+# The ASUS driver reports folding the screen back as the input switch SW_TABLET_MODE. GNOME already
+# rotates the screen, shows the on-screen keyboard and turns the touchpad off; Kokpit can also turn the
+# keyboard backlight off (the keyboard faces the table) and switch the performance mode.
+
+EV_SW, SW_TABLET_MODE = 0x05, 0x01
+TABLET_UNIT = "kokpit-tablet.service"
+
+
+def tablet_device():
+    """The /dev/input node of the device with a tablet mode switch, or None."""
+    for block in read("/proc/bus/input/devices").split("\n\n"):
+        sw = re.search(r"^B: SW=([0-9a-f]+)", block, re.M)
+        ev = re.search(r"\b(event\d+)\b", block)
+        if sw and ev and int(sw.group(1), 16) & (1 << SW_TABLET_MODE):
+            return "/dev/input/" + ev.group(1)
+    return None
+
+
+def tablet_is_on(fd):
+    buf = bytearray(8)
+    eviocgsw = (2 << 30) | (len(buf) << 16) | (ord("E") << 8) | 0x1b
+    fcntl.ioctl(fd, eviocgsw, buf, True)
+    return bool(buf[0] & (1 << SW_TABLET_MODE))
+
+
+def kbd_brightness():
+    path = first("/sys/class/leds/*kbd_backlight")
+    return int(read(path + "/brightness")) if path else None
+
+
+def tablet_changed(on):
+    """Apply the tablet actions when folded, undo them when unfolded."""
+    st = load_state()
+    cfg = st.get("tablet", {})
+    if on:
+        before = {"profile": current_profile(), "kbd_brightness": kbd_brightness()}
+        st["tablet_before"] = before
+        save_state(st)
+        if cfg.get("profile") and cfg["profile"] != before["profile"]:
+            set_profile(cfg["profile"])
+        if cfg.get("kbd_off") and before["kbd_brightness"]:
+            set_kbd(0)
+    else:
+        before = st.pop("tablet_before", None) or {}
+        save_state(st)
+        # Undo only what the user hasn't changed in the meantime.
+        if cfg.get("profile") and before.get("profile") and current_profile() == cfg["profile"]:
+            set_profile(before["profile"])
+        if cfg.get("kbd_off") and before.get("kbd_brightness") and kbd_brightness() == 0:
+            set_kbd(before["kbd_brightness"])
+
+
+def tablet_watch():
+    dev = tablet_device()
+    if not dev:
+        die(_("This laptop doesn't report a tablet mode"))
+    fd = os.open(dev, os.O_RDONLY)
+    on = tablet_is_on(fd)
+    if on:
+        tablet_changed(True)
+    size = struct.calcsize("llHHi")
+    while True:
+        data = os.read(fd, size * 16)
+        for i in range(0, len(data) - size + 1, size):
+            _sec, _usec, etype, code, value = struct.unpack("llHHi", data[i:i + size])
+            if etype == EV_SW and code == SW_TABLET_MODE and bool(value) != on:
+                on = bool(value)
+                try:
+                    tablet_changed(on)
+                except (OSError, SystemExit) as e:
+                    print(f"tablet: {e}", file=sys.stderr, flush=True)
+
+
+def set_tablet(enabled, profile, kbd_off):
+    if not tablet_device():
+        die(_("This laptop doesn't report a tablet mode"))
+    choices = read(ROOT + "/sys/firmware/acpi/platform_profile_choices").split()
+    if profile not in choices + ["keep"]:
+        die(_("Profile must be one of: {choices}").format(choices=", ".join(choices + ["keep"])))
+    st = load_state()
+    st["tablet"] = {"enabled": enabled == "1", "profile": None if profile == "keep" else profile,
+                    "kbd_off": kbd_off == "1"}
+    save_state(st)
+    # The watcher runs only while the feature is on; restart it so it picks up the new settings.
+    if enabled == "1":
+        subprocess.run(["systemctl", "enable", TABLET_UNIT], check=False, capture_output=True)
+        subprocess.run(["systemctl", "restart", TABLET_UNIT], check=False)
+    else:
+        subprocess.run(["systemctl", "disable", "--now", TABLET_UNIT], check=False, capture_output=True)
+
+
 # ---------- state ----------
 
 def load_state():
@@ -565,6 +660,10 @@ def main(argv):
             read_factory_curves(st)
             save_state(st)
         apply_fan_curves(start)
+    elif cmd == "tablet" and len(argv) == 4:
+        set_tablet(*argv[1:])
+    elif cmd == "tablet-watch":
+        tablet_watch()
     elif cmd == "aura" and len(argv) == 4:
         aura_effect(*argv[1:])
         st = load_state()

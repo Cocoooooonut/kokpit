@@ -21,7 +21,9 @@ ln -s ../lib/kokpit/kokpit.py "$R/usr/bin/kokpit"
 python3 tools/i18n.py compile "$R/usr/share/locale" >/dev/null
 mkdir -p "$R/usr/share/polkit-1/actions" "$R/usr/lib/systemd/system"
 sed "s#@LIBEXECDIR@#/usr/libexec#" data/cz.kokpit.helper.policy > "$R/usr/share/polkit-1/actions/cz.kokpit.helper.policy"
-sed "s#@LIBEXECDIR@#/usr/libexec#" data/kokpit-restore.service > "$R/usr/lib/systemd/system/kokpit-restore.service"
+for unit in kokpit-restore.service kokpit-tablet.service; do
+    sed "s#@LIBEXECDIR@#/usr/libexec#" data/$unit > "$R/usr/lib/systemd/system/$unit"
+done
 install -Dm644 data/cz.kokpit.Kokpit.desktop "$R/usr/share/applications/cz.kokpit.Kokpit.desktop"
 install -Dm644 README.md "$R/usr/share/doc/kokpit/README.md"
 gzip -9n < CHANGELOG.md > "$BUILD/changelog.gz"
@@ -69,8 +71,9 @@ set -e
 if [ "$1" = install ] && [ -e /usr/local/libexec/kokpit-helper ]; then
     echo "Kokpit: removing the earlier install in /usr/local (your settings are kept)"
     systemctl disable kokpit-restore.service >/dev/null 2>&1 || true
+    systemctl disable --now kokpit-tablet.service >/dev/null 2>&1 || true
     rm -f /usr/local/libexec/kokpit-helper /usr/local/libexec/kokpit-driver-helper /usr/local/bin/kokpit \
-          /etc/systemd/system/kokpit-restore.service \
+          /etc/systemd/system/kokpit-restore.service /etc/systemd/system/kokpit-tablet.service \
           /usr/local/share/applications/cz.kokpit.Kokpit.desktop \
           /usr/local/share/locale/*/LC_MESSAGES/kokpit.mo
     rm -rf /usr/local/lib/kokpit
@@ -84,6 +87,7 @@ if [ "$1" = configure ]; then
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload
         systemctl enable kokpit-restore.service >/dev/null 2>&1 || true
+        systemctl try-restart kokpit-tablet.service >/dev/null 2>&1 || true
     fi
 fi
 EOF
@@ -92,6 +96,7 @@ cat > "$R/DEBIAN/prerm" <<'EOF'
 set -e
 if [ "$1" = remove ]; then
     systemctl disable kokpit-restore.service >/dev/null 2>&1 || true
+    systemctl disable --now kokpit-tablet.service >/dev/null 2>&1 || true
 fi
 rm -rf /usr/lib/kokpit/__pycache__
 EOF

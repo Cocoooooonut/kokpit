@@ -1067,20 +1067,50 @@ class Window(Adw.ApplicationWindow):
         if panel or modes or hw.wmi("panel_od") is not None:
             left.append(g)
 
-        if display.has_accelerometer():
-            ts = display.gsettings("org.gnome.settings-daemon.peripherals.touchscreen")
+        ts = display.gsettings("org.gnome.settings-daemon.peripherals.touchscreen") \
+            if display.has_accelerometer() else None
+        tablet = hw.tablet_supported()
+        if ts or tablet:
+            g = group(_("Touch and rotation"))
             if ts:
-                g = group(_("Touch and rotation"))
                 r = Adw.SwitchRow(title=_("Rotation lock"),
                                   subtitle=_("Keep the screen orientation when you turn the laptop into "
                                              "tablet or tent mode"))
                 ts.bind("orientation-lock", r, "active", Gio.SettingsBindFlags.DEFAULT)
                 g.add(r)
-                left.append(g)
+            if tablet:
+                self.add_tablet_rows(g)
+            left.append(g)
 
         right.append(self.group_colours())
         page.columns(left, right)
         return page
+
+    def add_tablet_rows(self, g):
+        cfg = hw.saved_state().get("tablet", {})
+        exp = Adw.ExpanderRow(title=_("When folded into a tablet"),
+                              subtitle=_("GNOME already rotates the screen and shows the on-screen keyboard"),
+                              show_enable_switch=True, enable_expansion=bool(cfg.get("enabled")),
+                              expanded=bool(cfg.get("enabled")))
+        prof_ids = ["keep"] + hw.profiles()
+        prof = Adw.ComboRow(title=_("Performance mode"), model=Gtk.StringList.new(
+            [_("Don't change")] + [hw.PROFILE_NAMES.get(p, (p,))[0] for p in prof_ids[1:]]))
+        prof.set_selected(prof_ids.index(cfg["profile"]) if cfg.get("profile") in prof_ids else 0)
+        kbd = Adw.SwitchRow(title=_("Turn off keyboard backlight"),
+                            subtitle=_("The keyboard faces the table. It lights up again when you fold back."),
+                            active=cfg.get("kbd_off", True))
+        exp.add_row(prof)
+        exp.add_row(kbd)
+        g.add(exp)
+
+        def changed(*a):
+            on = exp.get_enable_expansion()
+            args = ("tablet", str(int(on)), prof_ids[prof.get_selected()], str(int(kbd.get_active())))
+            self.debounce("tablet", 300, lambda: self.helper(
+                *args, ok_msg=_("Tablet mode actions on") if on else _("Tablet mode actions off")))
+        exp.connect("notify::enable-expansion", changed)
+        prof.connect("notify::selected", changed)
+        kbd.connect("notify::active", changed)
 
     def on_rate(self, row, _pspec):
         if display.apply_builtin(mode_id=self.rate_ids[row.get_selected()]):
