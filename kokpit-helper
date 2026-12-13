@@ -1,30 +1,57 @@
 #!/usr/bin/python3 -I
-"""Kokpit helper – jediná část, která běží jako root.
+"""Kokpit helper: the only part that runs as root.
 
-Spouští se přes pkexec, udělá jednu věc a skončí (žádná služba na pozadí).
-Přijímá jen pevně daný seznam nastavení a každou hodnotu ověří.
+Started through pkexec, does one thing and exits (no background service).
+Accepts only a fixed list of settings and validates every value.
 
-Použití:
-  kokpit-helper set KLÍČ HODNOTA [--no-save]
-  kokpit-helper fan-curve PROFIL VENTILÁTOR JSON   (JSON: {"enabled":bool,"points":[[t,p]*8]})
-  kokpit-helper fan-reset PROFIL VENTILÁTOR
-  kokpit-helper restore      (spouští systemd při startu)
+Usage:
+  kokpit-helper [--lang CODE] set KEY VALUE [--no-save]
+  kokpit-helper [--lang CODE] fan-curve PROFILE FAN JSON   (JSON: {"enabled":bool,"points":[[t,p]*8]})
+  kokpit-helper [--lang CODE] fan-reset PROFILE FAN
+  kokpit-helper restore                                    (run by systemd at boot)
+  kokpit-driver-helper [--lang CODE] driver nvidia-595|nvidia-latest|nvk|debian-550
+  kokpit-driver-helper [--lang CODE] driver-remove
 """
+import gettext
 import glob
 import json
 import os
+import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
+import urllib.request
 
-# Testovací kořen jen pro neprivilegované spuštění (pkexec prostředí stejně maže).
+# Test root only for unprivileged runs (pkexec clears the environment anyway).
 ROOT = os.environ.get("KOKPIT_TEST_ROOT", "") if os.getuid() != 0 else ""
-STATE_FILE = os.environ.get("KOKPIT_TEST_STATE", "/etc/kokpit/state.json") if os.getuid() != 0 else "/etc/kokpit/state.json"
+STATE_FILE = os.environ.get("KOKPIT_TEST_STATE", "/etc/kokpit/state.json") if os.getuid() != 0 \
+    else "/etc/kokpit/state.json"
 
 WMI = ROOT + "/sys/devices/platform/asus-nb-wmi"
-# Stejný soubor je nainstalovaný dvakrát: jako kokpit-helper (nastavení, bez hesla)
-# a kokpit-driver-helper (instalace ovladačů, polkit vždy chce heslo správce).
+# The same file is installed twice: as kokpit-helper (settings, no password)
+# and as kokpit-driver-helper (driver installs, polkit always asks for the admin password).
 DRIVER_MODE = os.path.basename(sys.argv[0]) == "kokpit-driver-helper"
 FANS = {"cpu": 1, "gpu": 2, "mid": 3}
+
+
+def _setup_language(argv):
+    """pkexec clears the environment, so the app passes its language as --lang."""
+    lang = None
+    if len(argv) >= 2 and argv[0] == "--lang":
+        lang, argv = argv[1], argv[2:]
+    if lang and not re.fullmatch(r"[a-z]{2,3}", lang):
+        lang = None
+    localedir = "/usr/local/share/locale"
+    dev = os.path.join(os.path.dirname(os.path.realpath(__file__)), "locale")
+    if os.getuid() != 0 and os.path.isdir(dev):
+        localedir = dev
+    t = gettext.translation("kokpit", localedir, languages=[lang] if lang else ["en"], fallback=True)
+    return t.gettext, argv
+
+
+_, ARGV = _setup_language(sys.argv[1:])
 
 
 def die(msg, code=1):
@@ -51,9 +78,9 @@ def as_int(v, lo, hi):
     try:
         n = int(v)
     except ValueError:
-        die(f"Neplatné číslo: {v}")
+        die(_("Invalid number: {value}").format(value=v))
     if not lo <= n <= hi:
-        die(f"Hodnota {n} mimo rozsah {lo}–{hi}")
+        die(_("Value {value} is out of range {lo}–{hi}").format(value=n, lo=lo, hi=hi))
     return n
 
 
@@ -67,29 +94,29 @@ def nvidia_pci():
     return None
 
 
-# ---------- jednotlivá nastavení ----------
+# ---------- individual settings ----------
 
 def set_profile(v):
     path = ROOT + "/sys/firmware/acpi/platform_profile"
     choices = read(path + "_choices").split()
     if v not in choices:
-        die(f"Profil musí být jeden z: {', '.join(choices)}")
+        die(_("Profile must be one of: {choices}").format(choices=", ".join(choices)))
     write(path, v)
-    time.sleep(0.3)  # firmware po změně profilu nahraje své křivky
+    time.sleep(0.3)  # after a profile change the firmware loads its own curves
     apply_fan_curves(v)
 
 
 def set_charge_limit(v):
     path = first("/sys/class/power_supply/BAT*/charge_control_end_threshold")
     if not path:
-        die("Limit nabíjení není podporován")
+        die(_("Charge limit is not supported"))
     write(path, as_int(v, 20, 100))
 
 
 def set_kbd(v):
     path = first("/sys/class/leds/*kbd_backlight")
     if not path:
-        die("Podsvícení klávesnice nenalezeno")
+        die(_("Keyboard backlight not found"))
     write(path + "/brightness", as_int(v, 0, int(read(path + "/max_brightness"))))
 
 
@@ -102,7 +129,7 @@ def wmi_bool(name):
 def set_gpu_mux(v):
     n = as_int(v, 0, 1)
     if n == 0 and os.path.exists(WMI + "/dgpu_disable") and read(WMI + "/dgpu_disable") == "1":
-        die("Nejdřív vypni Eco režim – jinak by po restartu zůstala černá obrazovka.")
+        die(_("Turn off Eco mode first, otherwise the screen would stay black after a reboot."))
     write(WMI + "/gpu_mux_mode", n)
 
 
@@ -110,11 +137,11 @@ def set_dgpu_disable(v):
     n = as_int(v, 0, 1)
     if n == 1:
         if os.path.exists(WMI + "/gpu_mux_mode") and read(WMI + "/gpu_mux_mode") == "0":
-            die("Eco nejde zapnout v režimu „jen dedikovaná grafika“ (MUX).")
+            die(_("Eco can't be turned on in dGPU-only (MUX) mode."))
         dev = nvidia_pci()
         if dev and os.path.exists(dev + "/driver"):
-            die("Dedikovanou grafiku právě používá ovladač. Ukonči hry/aplikace na dGPU "
-                "nebo restartuj, pak Eco zapni.")
+            die(_("A driver is using the dedicated GPU right now. Close games and apps running "
+                  "on it, or reboot, then turn on Eco."))
         if dev:
             write(dev + "/remove", 1)
         write(WMI + "/dgpu_disable", 1)
@@ -130,17 +157,18 @@ SETTERS = {
     "kbd_brightness": set_kbd,
     "panel_od": wmi_bool("panel_od"),
     "boot_sound": wmi_bool("boot_sound"),
+    "egpu_enable": wmi_bool("egpu_enable"),
     "gpu_mux": set_gpu_mux,
     "dgpu_disable": set_dgpu_disable,
     "nv_dynamic_boost": lambda v: write(WMI + "/nv_dynamic_boost", as_int(v, 5, 25)),
     "nv_temp_target": lambda v: write(WMI + "/nv_temp_target", as_int(v, 75, 87)),
 }
-# Co se obnovuje po startu (MUX, Eco a zvuk si pamatuje firmware sám). Pořadí je důležité.
+# Restored at boot (the firmware remembers MUX, Eco and boot sound itself). Order matters.
 RESTORE_ORDER = ["profile", "charge_limit", "kbd_brightness", "panel_od",
                  "nv_dynamic_boost", "nv_temp_target"]
 
 
-# ---------- ventilátory ----------
+# ---------- fans ----------
 
 def curve_dir():
     for h in glob.glob(ROOT + "/sys/class/hwmon/hwmon*"):
@@ -155,12 +183,12 @@ def curve_dir():
 def validate_curve(data):
     pts = data.get("points")
     if not isinstance(pts, list) or len(pts) != 8:
-        die("Křivka musí mít 8 bodů")
+        die(_("A curve must have 8 points"))
     out, pt, pp = [], 0, 0
     for t, p in pts:
         t, p = as_int(t, 20, 110), as_int(p, 0, 255)
         if t < pt or p < pp:
-            die("Body křivky musí být seřazené (teplota i otáčky nesmí klesat)")
+            die(_("Curve points must be in order (neither temperature nor speed may go down)"))
         out.append([t, p])
         pt, pp = t, p
     return {"enabled": bool(data.get("enabled")), "points": out}
@@ -185,7 +213,7 @@ def current_profile():
     return read(ROOT + "/sys/firmware/acpi/platform_profile")
 
 
-# ---------- stav ----------
+# ---------- state ----------
 
 def load_state():
     try:
@@ -203,14 +231,8 @@ def save_state(state):
     os.replace(tmp, STATE_FILE)
 
 
-# ---------- ovladače NVIDIA ----------
-# Instalace jen z oficiálních zdrojů: repozitář Debianu nebo oficiální apt repozitář NVIDIE.
-
-import re
-import shutil
-import subprocess
-import tempfile
-import urllib.request
+# ---------- NVIDIA drivers ----------
+# Installed only from official sources: Debian's repository or NVIDIA's official apt repository.
 
 NV_REPO = "https://developer.download.nvidia.com/compute/cuda/repos/debian13/x86_64/"
 NV_KEYRING_DEB = NV_REPO + "cuda-keyring_1.1-1_all.deb"
@@ -230,7 +252,7 @@ def sh(*cmd, check=True):
     print("$ " + " ".join(cmd), flush=True)
     r = subprocess.run(cmd, env=APT_ENV)
     if check and r.returncode:
-        die(f"Příkaz selhal ({r.returncode}): {' '.join(cmd)}")
+        die(_("Command failed ({code}): {cmd}").format(code=r.returncode, cmd=" ".join(cmd)))
     return r.returncode
 
 
@@ -242,13 +264,14 @@ def apt(*args):
 def installed_nvidia_pkgs():
     out = subprocess.run(["dpkg-query", "-W", "-f", "${Package} ${db:Status-Abbrev}\n"],
                          capture_output=True, text=True).stdout
-    return [l.split()[0] for l in out.splitlines() if l.split()[1:2] == ["ii"] and NV_PKG.match(l)]
+    return [line.split()[0] for line in out.splitlines()
+            if line.split()[1:2] == ["ii"] and NV_PKG.match(line)]
 
 
 def purge_nvidia():
     pkgs = installed_nvidia_pkgs()
     if pkgs:
-        step("Odebírám dosavadní ovladač NVIDIA")
+        step(_("Removing the current NVIDIA driver"))
         apt("purge", *pkgs)
         apt("autoremove", "--purge")
 
@@ -269,16 +292,16 @@ def remove_nvidia_repo():
 
 def setup_nvidia_repo(branch):
     if not glob.glob("/etc/apt/sources.list.d/cuda-debian13*"):
-        step("Přidávám oficiální repozitář NVIDIE")
+        step(_("Adding NVIDIA's official repository"))
         with tempfile.TemporaryDirectory() as tmp:
             deb = os.path.join(tmp, "cuda-keyring.deb")
             with urllib.request.urlopen(NV_KEYRING_DEB, timeout=60) as r, open(deb, "wb") as f:
                 shutil.copyfileobj(r, f)
             sh("dpkg", "-i", deb)
-    # apt bere první pravidlo, které na balíček sedí, a verzi umí připíchnout jen se vzorem jmen
-    # (ne s „Package: *“). Balíčky ovladače: buď jedna větev, nebo vždy verze od NVIDIE
-    # (firmware-nvidia-gsp a libxnvctrl0 má i Debian, ale ve starší verzi). Zbytek repozitáře
-    # NVIDIE (CUDA apod.) jen na vyžádání.
+    # apt uses the first pin that matches a package, and version pins only work with a package
+    # pattern (not with "Package: *"). Driver packages: either one branch, or always NVIDIA's
+    # version (Debian also ships firmware-nvidia-gsp and libxnvctrl0, but older). The rest of
+    # NVIDIA's repository (CUDA etc.) only on request.
     driver_pkgs = ("/^(nvidia-|libnvidia|libxnvctrl|firmware-nvidia-gsp|libcuda|libnvcuvid|libnvoptix|"
                    "xserver-xorg-video-nvidia|libegl-nvidia|libgl1-nvidia|libgles-nvidia|libglx-nvidia)/")
     pin = f"version {branch}.*\nPin-Priority: 1001" if branch else \
@@ -300,42 +323,44 @@ def enable_debian_nonfree():
 
 
 def check_debian13():
-    rel = dict(l.split("=", 1) for l in read("/etc/os-release").splitlines() if "=" in l)
+    rel = dict(line.split("=", 1) for line in read("/etc/os-release").splitlines() if "=" in line)
     if rel.get("ID", "").strip('"') != "debian" or rel.get("VERSION_ID", "").strip('"') != "13":
-        die("Správa ovladačů je zatím jen pro Debian 13.")
+        die(_("Driver management currently supports Debian 13 only."))
 
 
 def driver_install(choice):
     check_debian13()
-    step(f"Instaluji: {choice}")
+    step(_("Installing: {choice}").format(choice=choice))
     purge_nvidia()
+    building = _("Installing the driver (this can take several minutes, a kernel module is being built)")
     if choice in ("nvidia-595", "nvidia-latest"):
         setup_nvidia_repo("595" if choice == "nvidia-595" else None)
         nouveau_blacklist(True)
         apt("update")
-        step("Instaluji ovladač (může to trvat několik minut, kompiluje se modul jádra)")
+        step(building)
         apt("install", "linux-headers-amd64", "dkms", "switcheroo-control", "nvidia-open")
     elif choice == "debian-550":
         remove_nvidia_repo()
         enable_debian_nonfree()
         nouveau_blacklist(True)
         apt("update")
-        step("Instaluji ovladač (může to trvat několik minut, kompiluje se modul jádra)")
+        step(building)
         apt("install", "linux-headers-amd64", "switcheroo-control", "nvidia-kernel-dkms", "nvidia-driver")
     elif choice == "nvk":
         remove_nvidia_repo()
         nouveau_blacklist(False)
         apt("update")
         apt("install", "firmware-nvidia-graphics", "mesa-vulkan-drivers", "switcheroo-control")
-    step("Aktualizuji initramfs")
+    step(_("Updating the initramfs"))
     sh("update-initramfs", "-u")
     st = load_state()
     st["driver"] = choice
     save_state(st)
-    step("Hotovo. Ovladač začne fungovat po restartu.")
+    step(_("Done. The driver will start working after a reboot."))
 
 
 def driver_remove():
+    check_debian13()
     purge_nvidia()
     remove_nvidia_repo()
     nouveau_blacklist(True)
@@ -343,8 +368,10 @@ def driver_remove():
     st = load_state()
     st.pop("driver", None)
     save_state(st)
-    step("Ovladač odebrán. Projeví se po restartu.")
+    step(_("Driver removed. This takes effect after a reboot."))
 
+
+# ---------- main ----------
 
 def main(argv):
     if not argv:
@@ -353,7 +380,7 @@ def main(argv):
     if cmd == "set" and len(argv) >= 3:
         key, value = argv[1], argv[2]
         if key not in SETTERS:
-            die(f"Neznámé nastavení: {key}")
+            die(_("Unknown setting: {key}").format(key=key))
         SETTERS[key](value)
         if "--no-save" not in argv:
             st = load_state()
@@ -362,7 +389,7 @@ def main(argv):
     elif cmd == "fan-curve" and len(argv) == 4:
         profile, fan, raw = argv[1:]
         if fan not in FANS:
-            die("Ventilátor musí být cpu, gpu nebo mid")
+            die(_("Fan must be cpu, gpu or mid"))
         cfg = validate_curve(json.loads(raw))
         st = load_state()
         st.setdefault("fan_curves", {}).setdefault(profile, {})[fan] = cfg
@@ -377,7 +404,7 @@ def main(argv):
     elif cmd == "fan-reset" and len(argv) == 3:
         profile, fan = argv[1:]
         if fan not in FANS:
-            die("Ventilátor musí být cpu, gpu nebo mid")
+            die(_("Fan must be cpu, gpu or mid"))
         st = load_state()
         st.get("fan_curves", {}).get(profile, {}).pop(fan, None)
         save_state(st)
@@ -385,7 +412,7 @@ def main(argv):
         if d and profile == current_profile():
             write(f"{d}/pwm{FANS[fan]}_enable", 2)
     elif cmd in ("driver", "driver-remove") and not DRIVER_MODE:
-        die("Ovladače instaluje jen kokpit-driver-helper (vyžaduje heslo správce).")
+        die(_("Drivers can only be installed by kokpit-driver-helper (requires the admin password)."))
     elif cmd == "driver" and len(argv) == 2 and argv[1] in DRIVERS:
         driver_install(argv[1])
     elif cmd == "driver-remove":
@@ -403,13 +430,13 @@ def main(argv):
         try:
             apply_fan_curves(current_profile())
         except OSError as e:
-            print(f"ventilátory: {e}", file=sys.stderr)
+            print(f"fans: {e}", file=sys.stderr)
     else:
         die(__doc__)
 
 
 if __name__ == "__main__":
     try:
-        main(sys.argv[1:])
+        main(ARGV)
     except OSError as e:
-        die(f"Chyba zápisu: {e}")
+        die(_("Write error: {error}").format(error=e))

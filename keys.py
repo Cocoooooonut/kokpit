@@ -1,21 +1,23 @@
-"""Klávesové zkratky přes vlastní zkratky GNOME (nepotřebuje root ani službu na pozadí).
+"""Key bindings through GNOME custom shortcuts (no root, no background service).
 
-Kokpit spravuje jen své vlastní položky – ty, jejichž cesta obsahuje „/kokpit“.
+Kokpit only manages its own entries: those whose path contains "/kokpit".
 """
 from gi.repository import Gio
+
+from i18n import _
 
 BASE = "org.gnome.settings-daemon.plugins.media-keys"
 ITEM = BASE + ".custom-keybinding"
 PREFIX = "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/"
 
 ACTIONS = [
-    ("kokpit", "Otevřít Kokpit"),
-    ("kokpit profil dalsi", "Přepnout režim výkonu"),
-    ("kokpit profil tichy", "Režim Tichý"),
-    ("kokpit profil vyvazeny", "Režim Vyvážený"),
-    ("kokpit profil vykon", "Režim Výkon"),
-    ("kokpit klavesnice dalsi", "Přepnout podsvícení klávesnice"),
-    ("kokpit prepnout panel_od", "Zapnout/vypnout overdrive displeje"),
+    ("kokpit", _("Open Kokpit")),
+    ("kokpit profile next", _("Cycle performance mode")),
+    ("kokpit profile quiet", _("Mode: {name}").format(name=_("Quiet"))),
+    ("kokpit profile balanced", _("Mode: {name}").format(name=_("Balanced"))),
+    ("kokpit profile performance", _("Mode: {name}").format(name=_("Performance"))),
+    ("kokpit kbd next", _("Cycle keyboard backlight")),
+    ("kokpit toggle panel_od", _("Toggle panel overdrive")),
 ]
 ACTION_NAMES = dict(ACTIONS)
 
@@ -44,7 +46,7 @@ def list_bindings():
 
 def add(binding, command):
     paths = list(_base().get_strv("custom-keybindings"))
-    for b in list_bindings():  # jedna klávesa = jedna akce
+    for b in list_bindings():  # one key = one action
         if b["binding"] == binding:
             remove(b["path"])
             paths.remove(b["path"])

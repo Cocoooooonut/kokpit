@@ -1,8 +1,10 @@
-"""Čtení hardwaru – běží bez práv roota, nic nezapisuje."""
+"""Hardware reading. Runs without root and never writes anything."""
 import glob
 import json
 import os
 import subprocess
+
+from i18n import _, effective_language
 
 ROOT = os.environ.get("KOKPIT_TEST_ROOT", "")
 WMI = ROOT + "/sys/devices/platform/asus-nb-wmi"
@@ -10,12 +12,12 @@ HELPER = os.environ.get("KOKPIT_HELPER", "/usr/local/libexec/kokpit-helper")
 STATE_FILE = os.environ.get("KOKPIT_TEST_STATE", "/etc/kokpit/state.json")
 
 PROFILE_NAMES = {
-    "quiet": ("Tichý", "Ventilátory skoro neslyšíš, nižší výkon. Na práci a filmy."),
-    "low-power": ("Úsporný", "Nejnižší spotřeba."),
-    "balanced": ("Vyvážený", "Rozumný kompromis výkonu a hluku. Na většinu věcí."),
-    "performance": ("Výkon", "Plný výkon pro hry a renderování, ventilátory hlasitěji."),
+    "quiet": (_("Quiet"), _("Fans barely audible, lower performance. For work and films.")),
+    "low-power": (_("Power saver"), _("Lowest power draw.")),
+    "balanced": (_("Balanced"), _("A sensible mix of performance and noise. For most things.")),
+    "performance": (_("Performance"), _("Full performance for games and rendering, louder fans.")),
 }
-FAN_NAMES = {"cpu": "Procesor", "gpu": "Grafika", "mid": "Prostřední"}
+FAN_NAMES = {"cpu": _("CPU fan"), "gpu": _("GPU fan"), "mid": _("Middle fan")}
 
 
 def _read(path, default=None):
@@ -47,7 +49,7 @@ def hwmon(name):
 
 
 def model():
-    return _read(ROOT + "/sys/class/dmi/id/product_name", "Neznámý počítač")
+    return _read(ROOT + "/sys/class/dmi/id/product_name", _("Unknown computer"))
 
 
 def profiles():
@@ -69,8 +71,9 @@ def battery():
         return None
     full, design = _int(bat + "/energy_full"), _int(bat + "/energy_full_design")
     power = _int(bat + "/power_now", 0) / 1e6
-    status = {"Charging": "Nabíjí se", "Discharging": "Na baterii", "Full": "Nabito",
-              "Not charging": "Nenabíjí se (limit)"}.get(_read(bat + "/status"), _read(bat + "/status"))
+    raw = _read(bat + "/status")
+    status = {"Charging": _("Charging"), "Discharging": _("On battery"), "Full": _("Full"),
+              "Not charging": _("Not charging (limit)")}.get(raw, raw)
     return {
         "capacity": _int(bat + "/capacity"),
         "status": status,
@@ -95,26 +98,26 @@ def nvidia_pci():
 
 
 def dgpu():
-    """Stav dedikované grafiky bez jejího probouzení (nevoláme nvidia-smi)."""
+    """dGPU state without waking it up (we never call nvidia-smi)."""
     disabled = wmi("dgpu_disable")
     dev = nvidia_pci()
     if disabled == 1 or not dev:
-        return {"state": "off", "text": "Vypnutá (Eco)", "hint": None}
+        return {"state": "off", "text": _("Off (Eco)"), "hint": None}
     driver = os.path.basename(os.readlink(dev + "/driver")) if os.path.exists(dev + "/driver") else None
     rt = _read(dev + "/power/runtime_status")
     if not driver:
-        return {"state": "nodriver", "text": "Zapnutá, bez ovladače",
-                "hint": "Nemá ovladač, takže se neumí uspat a vybíjí baterii."}
+        return {"state": "nodriver", "text": _("On, no driver"),
+                "hint": _("Without a driver it can't go to sleep and drains the battery.")}
     if rt == "suspended":
-        return {"state": "sleep", "text": f"Spí ({driver})", "hint": None}
-    return {"state": "active", "text": f"Aktivní ({driver})", "hint": None}
+        return {"state": "sleep", "text": _("Sleeping ({driver})").format(driver=driver), "hint": None}
+    return {"state": "active", "text": _("Active ({driver})").format(driver=driver), "hint": None}
 
 
 def sensors():
     out = {"temps": {}, "fans": {}}
-    k10 = hwmon("k10temp") or hwmon("coretemp")
-    if k10:
-        out["temps"]["cpu"] = _int(k10 + "/temp1_input", 0) / 1000
+    cpu = hwmon("k10temp") or hwmon("coretemp")
+    if cpu:
+        out["temps"]["cpu"] = _int(cpu + "/temp1_input", 0) / 1000
     amd = hwmon("amdgpu")
     if amd:
         out["temps"]["igpu"] = _int(amd + "/temp1_input", 0) / 1000
@@ -136,7 +139,7 @@ def fan_curve_supported():
 
 
 def fan_curve_live(fan):
-    """Body křivky, kterou firmware právě používá, a zda je vlastní (enable == 1)."""
+    """Points the firmware currently holds and whether a custom curve is active (enable == 1)."""
     d = hwmon("asus_custom_fan_curve")
     i = FAN_INDEX[fan]
     if not d or not os.path.exists(f"{d}/pwm{i}_enable"):
@@ -158,7 +161,9 @@ DRIVER_HELPER = os.path.join(os.path.dirname(HELPER), "kokpit-driver-helper")
 
 
 def helper_argv(*args):
-    if args and args[0].startswith("driver"):
+    # pkexec clears the environment, so the helper gets the language as an argument.
+    args = ("--lang", effective_language(), *args)
+    if args[2].startswith("driver"):
         return ["pkexec", DRIVER_HELPER, *args]
     if os.getuid() == 0:
         return [HELPER, *args]
@@ -168,26 +173,26 @@ def helper_argv(*args):
 
 
 def run_helper(*args):
-    """Synchronní volání (pro CLI). Vrací (ok, chybová hláška)."""
+    """Synchronous call (for the CLI). Returns (ok, error message)."""
     r = subprocess.run(helper_argv(*args), capture_output=True, text=True)
     return r.returncode == 0, (r.stderr or r.stdout).strip()
 
 
-# ---------- ovladače NVIDIA ----------
+# ---------- NVIDIA drivers ----------
 
 DRIVERS = [
-    ("nvidia-595", "NVIDIA 595", "Doporučeno",
-     "Oficiální ovladač s open moduly z repozitáře NVIDIE pro Debian 13. Stabilní větev "
-     "s prosincovou bezpečnostní opravou (CVE-2026-65152)."),
-    ("nvidia-latest", "NVIDIA nejnovější", "Mírně experimentální",
-     "Nejnovější verze z repozitáře NVIDIE. Novinky dřív, ale bezpečnostní opravy občas "
-     "přijdou až v další verzi."),
-    ("nvk", "NVK (open-source)", "Experimentální",
-     "Plně otevřený ovladač nouveau a NVK z Mesy, nic z cizích zdrojů. Vulkan funguje, "
-     "ale ve hrách je pomalejší a chybí CUDA a NVENC."),
-    ("debian-550", "Debian 550", "Nedoporučeno",
-     "Jediný ovladač přímo z repozitáře Debianu. Podle wiki Debianu už není udržovaný "
-     "a má známé bezpečnostní chyby."),
+    ("nvidia-595", _("NVIDIA 595"), _("Recommended"),
+     _("Official driver with open kernel modules from NVIDIA's repository for Debian 13. "
+       "Stable branch with the December security fix (CVE-2026-65152).")),
+    ("nvidia-latest", _("NVIDIA latest"), _("Slightly experimental"),
+     _("Newest version from NVIDIA's repository. New features first, but security fixes "
+       "sometimes only arrive in the next release.")),
+    ("nvk", _("NVK (open source)"), _("Experimental"),
+     _("Fully open nouveau and NVK driver from Mesa, nothing from third-party sources. "
+       "Vulkan works, but games run slower and there is no CUDA or NVENC.")),
+    ("debian-550", _("Debian 550"), _("Not recommended"),
+     _("The only driver straight from Debian's repository. According to the Debian wiki "
+       "it is no longer maintained and has known security issues.")),
 ]
 
 
@@ -201,19 +206,19 @@ def _pkg_version(name):
 def os_release():
     out = {}
     for line in (_read(ROOT + "/etc/os-release", "") or "").splitlines():
-        k, _, v = line.partition("=")
-        out[k] = v.strip('"')
+        key, _sep, val = line.partition("=")
+        out[key] = val.strip('"')
     return out
 
 
 def driver_manager_supported():
-    """Repozitář NVIDIE i balíčky jsou napsané pro Debian 13 – jinde by mohly rozbít systém."""
+    """NVIDIA's repository and package names are for Debian 13; elsewhere they could break the system."""
     r = os_release()
     return r.get("ID") == "debian" and r.get("VERSION_ID") == "13"
 
 
 def driver_status():
-    """Co je nainstalované a co je opravdu načtené v jádře."""
+    """What is installed, and what is actually loaded in the kernel."""
     if os.path.exists(ROOT + "/sys/module/nvidia"):
         loaded = f"NVIDIA {_read(ROOT + '/sys/module/nvidia/version', '')}".strip()
     elif os.path.exists(ROOT + "/sys/module/nouveau"):
@@ -227,5 +232,4 @@ def driver_status():
         installed = f"NVIDIA {pkg.split('-')[0]}"
     elif choice == "nvk":
         installed = "nouveau / NVK"
-    return {"choice": choice, "installed": installed, "loaded": loaded,
-            "reboot": bool(installed) and installed != loaded and not (loaded or "").startswith(installed or "-")}
+    return {"choice": choice, "installed": installed, "loaded": loaded}

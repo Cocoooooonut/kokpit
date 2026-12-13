@@ -60,12 +60,28 @@ and it replaces the kernel driver itself. Revisit it once it matures.
 
 ## Screens
 
-- **Přehled** (Overview): temperatures, fan speeds, battery, performance mode, charge limit and battery health
-- **Ventilátory** (Fans): drag-and-drop fan curve editor per fan and per mode, presets and your own slots
-- **Grafika** (Graphics): Eco / Hybrid / dGPU only (MUX), dGPU status, NVIDIA driver manager
-- **Zařízení** (Device): keyboard backlight, key bindings, panel overdrive, boot sound, NVIDIA Dynamic Boost and temperature target
+- **Overview**: temperatures, fan speeds, battery, performance mode, charge limit and battery health
+- **Fans**: drag-and-drop fan curve editor per fan and per mode, presets and your own slots
+- **Graphics**: Eco / Hybrid / dGPU only (MUX), dGPU status, NVIDIA driver manager
+- **Device**: keyboard backlight, key bindings, panel overdrive, boot sound, NVIDIA Dynamic Boost and
+  temperature target, app language
 
-> The UI is currently in Czech. Translations are welcome.
+## Languages
+
+Kokpit follows the system language and falls back to English. You can pick another language on the
+Device page. Available now: English, Czech.
+
+Adding a language needs nothing but Python:
+
+```sh
+python3 tools/i18n.py extract          # refresh po/kokpit.pot from the source code
+cp po/kokpit.pot po/de.po              # start a new language, then fill in the msgstr lines
+python3 tools/i18n.py update           # later: merge new strings into every po/*.po
+python3 tools/i18n.py check            # list untranslated strings
+python3 tools/i18n.py compile          # build ./locale for running from the source folder
+```
+
+Then add the language to `LANGUAGES` in `i18n.py` and open a pull request.
 
 ## Requirements
 
@@ -78,22 +94,32 @@ should work as long as the kernel exposes the same interfaces. Reports are welco
 
 ## Install
 
+Download the latest release and run the installer:
+
 ```sh
+curl -L https://github.com/Cocoooooonut/kokpit/archive/refs/tags/v0.1.0.tar.gz | tar xz
+cd kokpit-0.1.0
 sudo ./install.sh
 ```
+
+To try the development version instead, `git clone` the repository and run `sudo ./install.sh` in it.
 
 Uninstall: `sudo ./uninstall.sh` (add `--purge` to also delete saved settings).
 
 ## Command line
 
 ```sh
-kokpit stav            # status
-kokpit stav --json     # machine-readable status
-kokpit profil vykon    # tichy | vyvazeny | vykon | dalsi (next)
-kokpit nabijeni 80     # charge limit 20–100
-kokpit klavesnice dalsi        # keyboard backlight 0–3 | dalsi (next)
-kokpit prepnout panel_od       # toggle panel overdrive (or boot_sound)
+kokpit status              # status
+kokpit status --json       # machine-readable status
+kokpit profile performance # quiet | balanced | performance | next
+kokpit charge 80           # charge limit 20–100
+kokpit kbd next            # keyboard backlight 0–3 | next
+kokpit toggle panel_od     # toggle panel overdrive (or boot_sound)
+kokpit --version
 ```
+
+The Czech command names from earlier versions (`stav`, `profil`, `nabijeni`, `klavesnice`, `prepnout`,
+`dalsi`) still work, so existing key bindings keep working.
 
 ## For other tools (asusctl, scripts, widgets…)
 
@@ -101,13 +127,13 @@ Kokpit talks to the kernel directly (`/sys/firmware/acpi/platform_profile`,
 `/sys/devices/platform/asus-nb-wmi/*`, the `asus_custom_fan_curve` hwmon device),
 so it needs no daemon and has no dependency on asusctl. Other projects can reuse its pieces:
 
-- **`kokpit stav --json`**: everything Kokpit knows about the machine as JSON, read without root
+- **`kokpit status --json`**: everything Kokpit knows about the machine as JSON, read without root
   and without waking up the dGPU.
 - **`kokpit-helper`**: a small, auditable root helper with a whitelist of settings and
   validated values (`set KEY VALUE`, `fan-curve PROFILE FAN JSON`, `fan-reset`, `restore`),
   exposed through polkit action `cz.kokpit.helper`.
 - **`/etc/kokpit/state.json`**: a plain JSON file with saved settings and per-profile fan curves.
-- **`~/.config/kokpit/sloty.json`**: the user's fan curve slots.
+- **`~/.config/kokpit/slots.json`**: the user's fan curve slots. **`~/.config/kokpit/settings.json`**: app preferences (language).
 - **Key bindings** are ordinary GNOME custom shortcuts (paths containing `/kokpit`), visible in GNOME Settings too.
 
 Avoid running Kokpit and `asusd` at the same time for the same feature (e.g. fan curves),
@@ -124,6 +150,12 @@ The helper is installed twice, with two polkit actions:
 - **`kokpit-driver-helper`** (driver install / removal) **always requires the administrator password**,
   because it runs apt, edits apt sources and downloads NVIDIA's keyring package over HTTPS.
   It refuses to run under the other name, and vice versa.
+
+## Releases
+
+`main` is where development happens and may be unfinished. For everyday use, take the latest
+[release](https://github.com/Cocoooooonut/kokpit/releases): those are versions tested on real hardware.
+Changes are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

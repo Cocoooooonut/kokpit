@@ -1,81 +1,97 @@
 #!/usr/bin/python3
-"""Kokpit – ovládání herních notebooků ASUS na Linuxu.
+"""Kokpit: control center for ASUS gaming laptops on Linux.
 
-Bez argumentů otevře okno. S argumenty funguje jako příkaz:
-  kokpit stav
-  kokpit stav --json
-  kokpit profil tichy|vyvazeny|vykon|dalsi
-  kokpit nabijeni 20-100
-  kokpit klavesnice 0-3|dalsi
-  kokpit prepnout panel_od|boot_sound
+Without arguments it opens the window. With arguments it works as a command:
+  kokpit status [--json]
+  kokpit profile quiet|balanced|performance|next
+  kokpit charge 20-100
+  kokpit kbd 0-3|next
+  kokpit toggle panel_od|boot_sound
+  kokpit --version
+(Czech aliases also work: stav, profil tichy|vyvazeny|vykon|dalsi, nabijeni, klavesnice, prepnout.)
 """
 import json
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+import i18n  # noqa: E402
+from i18n import _  # noqa: E402
 import hw  # noqa: E402
 
 APP_ID = "cz.kokpit.Kokpit"
-VERSION = "0.1"
+VERSION = "0.1.0"
 
 
-# ======================= příkazová řádka =======================
+# ======================= command line =======================
+
+ALIASES = {
+    "stav": "status", "profil": "profile", "nabijeni": "charge", "nabíjení": "charge",
+    "klavesnice": "kbd", "klávesnice": "kbd", "prepnout": "toggle", "přepnout": "toggle",
+    "tichy": "quiet", "tichý": "quiet", "vyvazeny": "balanced", "vyvážený": "balanced",
+    "vykon": "performance", "výkon": "performance", "dalsi": "next", "další": "next",
+}
+
 
 def cli(args):
-    aliases = {"tichy": "quiet", "tichý": "quiet", "vyvazeny": "balanced", "vyvážený": "balanced",
-               "vykon": "performance", "výkon": "performance"}
+    args = [ALIASES.get(a, a) for a in args]
     cmd = args[0]
-    if cmd in ("stav", "status"):
+    if cmd == "--version":
+        print(f"Kokpit {VERSION}")
+        return 0
+    if cmd == "status":
         s = hw.sensors()
         if "--json" in args:
             s.update(model=hw.model(), profile=hw.profile(), profiles=hw.profiles(), dgpu=hw.dgpu(),
                      keyboard=hw.kbd(), gpu_mux=hw.wmi("gpu_mux_mode"), dgpu_disable=hw.wmi("dgpu_disable"),
-                     panel_od=hw.wmi("panel_od"),
+                     panel_od=hw.wmi("panel_od"), version=VERSION,
                      fan_curves={f: dict(zip(("points", "custom"), hw.fan_curve_live(f)))
                                  for f in hw.FAN_INDEX if hw.fan_curve_live(f)[0]})
             print(json.dumps(s, ensure_ascii=False, indent=2))
             return 0
-        print(f"Model:     {hw.model()}")
-        print(f"Profil:    {hw.PROFILE_NAMES.get(hw.profile(), (hw.profile(),))[0]}")
-        for k, v in s["temps"].items():
-            print(f"Teplota {k}: {v:.0f} °C")
-        for k, v in s["fans"].items():
-            print(f"Ventilátor {hw.FAN_NAMES.get(k, k)}: {v} ot/min")
+        rows = [(_("Model"), hw.model()),
+                (_("Mode"), hw.PROFILE_NAMES.get(hw.profile(), (hw.profile(),))[0])]
+        names = {"cpu": _("CPU"), "igpu": _("Integrated GPU")}
+        rows += [(names.get(k, k), f"{v:.0f} °C") for k, v in s["temps"].items()]
+        rows += [(hw.FAN_NAMES.get(k, k), _("{rpm} RPM").format(rpm=v))
+                 for k, v in s["fans"].items()]
         b = s["battery"]
         if b:
-            print(f"Baterie:   {b['capacity']} % – {b['status']}, limit {b['limit']} %")
-        print(f"dGPU:      {hw.dgpu()['text']}")
+            rows.append((_("Battery"), _("{capacity} % – {status}, limit {limit} %").format(**b)))
+        rows.append(("dGPU", hw.dgpu()["text"]))
+        width = max(len(r[0]) for r in rows) + 2
+        for label, value in rows:
+            print(f"{label + ':':<{width}}{value}")
         return 0
     msg = None
-    if cmd in ("profil", "profile") and len(args) == 2:
-        target = aliases.get(args[1], args[1])
-        if target in ("dalsi", "další", "next"):
+    if cmd == "profile" and len(args) == 2:
+        target = args[1]
+        if target == "next":
             ps = hw.profiles()
             target = ps[(ps.index(hw.profile()) + 1) % len(ps)] if hw.profile() in ps else ps[0]
         ok, err = hw.run_helper("set", "profile", target)
-        msg = "Režim: " + hw.PROFILE_NAMES.get(target, (target,))[0]
-    elif cmd in ("nabijeni", "nabíjení", "charge") and len(args) == 2:
+        msg = _("Mode: {name}").format(name=hw.PROFILE_NAMES.get(target, (target,))[0])
+    elif cmd == "charge" and len(args) == 2:
         ok, err = hw.run_helper("set", "charge_limit", args[1])
-    elif cmd in ("klavesnice", "klávesnice", "kbd") and len(args) == 2:
+    elif cmd == "kbd" and len(args) == 2:
         k = hw.kbd()
         if not k:
-            print("Podsvícení klávesnice nenalezeno", file=sys.stderr)
+            print(_("Keyboard backlight not found"), file=sys.stderr)
             return 1
-        v = (k["value"] + 1) % (k["max"] + 1) if args[1] in ("dalsi", "další", "next") else int(args[1])
+        v = (k["value"] + 1) % (k["max"] + 1) if args[1] == "next" else int(args[1])
         ok, err = hw.run_helper("set", "kbd_brightness", str(v))
-    elif cmd in ("prepnout", "přepnout", "toggle") and len(args) == 2 and args[1] in ("panel_od", "boot_sound"):
+    elif cmd == "toggle" and len(args) == 2 and args[1] in ("panel_od", "boot_sound"):
         v = 0 if hw.wmi(args[1]) == 1 else 1
         ok, err = hw.run_helper("set", args[1], str(v))
-        msg = {"panel_od": "Overdrive displeje", "boot_sound": "Zvuk při zapnutí"}[args[1]] + \
-            (" zapnut" if v else " vypnut")
+        msg = {("panel_od", 1): _("Panel overdrive on"), ("panel_od", 0): _("Panel overdrive off"),
+               ("boot_sound", 1): _("Boot sound on"), ("boot_sound", 0): _("Boot sound off")}[(args[1], v)]
     else:
         print(__doc__)
         return 2
     if not ok:
         print(err, file=sys.stderr)
     elif msg and not sys.stdout.isatty():
-        notify(msg)  # spuštěno klávesovou zkratkou – dej najevo, co se stalo
+        notify(msg)  # started by a key binding: show what happened
     elif msg:
         print(msg)
     return 0 if ok else 1
@@ -94,12 +110,12 @@ def notify(text):
         pass
 
 
-if len(sys.argv) > 1 and not sys.argv[1].startswith("-"):
+if len(sys.argv) > 1 and (not sys.argv[1].startswith("-") or sys.argv[1] == "--version"):
     sys.exit(cli(sys.argv[1:]))
 
 
-# ======================= grafické rozhraní =======================
-# Jen standardní prvky libadwaita (stejné jako GNOME Nastavení), žádné vlastní CSS.
+# ======================= window =======================
+# Only standard libadwaita widgets (the same as GNOME Settings), no custom CSS.
 
 import gi  # noqa: E402
 gi.require_version("Gtk", "4.0")
@@ -108,11 +124,13 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 import keys  # noqa: E402
 
 PRESETS = {
-    "Tichá": [[40, 0], [50, 20], [60, 45], [68, 75], [75, 110], [82, 150], [88, 200], [95, 255]],
-    "Vyvážená": [[40, 20], [50, 45], [58, 70], [65, 100], [72, 135], [80, 175], [87, 220], [95, 255]],
-    "Chladná": [[35, 50], [45, 80], [52, 110], [60, 145], [67, 180], [74, 215], [80, 245], [88, 255]],
+    "quiet": [[40, 0], [50, 20], [60, 45], [68, 75], [75, 110], [82, 150], [88, 200], [95, 255]],
+    "balanced": [[40, 20], [50, 45], [58, 70], [65, 100], [72, 135], [80, 175], [87, 220], [95, 255]],
+    "cool": [[35, 50], [45, 80], [52, 110], [60, 145], [67, 180], [74, 215], [80, 245], [88, 255]],
 }
-KBD_LEVELS = ["Vypnuto", "Nízké", "Střední", "Vysoké"]
+# Curve presets have their own names: in some languages they differ from the mode names.
+PRESET_NAMES = {"quiet": _("Silent"), "balanced": _("Moderate"), "cool": _("Cool")}
+KBD_LEVELS = [_("Off"), _("Low"), _("Medium"), _("High")]
 
 
 def value_label():
@@ -130,14 +148,14 @@ def radio_row(title, subtitle, group_with):
 
 
 class FanCurve(Gtk.DrawingArea):
-    """Graf křivky ventilátoru, body jdou tahat myší. Barvy bere z motivu."""
+    """Fan curve graph with draggable points. Colours come from the system theme."""
     TMIN, TMAX = 20, 110
     PAD = 36
 
     def __init__(self, on_change):
         super().__init__(content_height=280, hexpand=True, margin_top=12, margin_bottom=12,
                          margin_start=12, margin_end=12)
-        self.points = [list(p) for p in PRESETS["Vyvážená"]]
+        self.points = [list(p) for p in PRESETS["balanced"]]
         self.temp = None
         self.drag = None
         self.on_change = on_change
@@ -184,19 +202,19 @@ class FanCurve(Gtk.DrawingArea):
         cr.set_line_width(1)
         cr.set_font_size(10)
         for t in range(30, 111, 10):
-            x, _ = self._xy(t, 0, w, h)
+            x = self._xy(t, 0, w, h)[0]
             cr.set_source_rgba(fg.red, fg.green, fg.blue, .08)
             cr.move_to(x, self.PAD); cr.line_to(x, h - self.PAD); cr.stroke()
             cr.set_source_rgba(fg.red, fg.green, fg.blue, .55)
             cr.move_to(x - 9, h - self.PAD + 16); cr.show_text(f"{t}°")
         for pct in range(0, 101, 25):
-            _, y = self._xy(0, pct * 2.55, w, h)
+            y = self._xy(0, pct * 2.55, w, h)[1]
             cr.set_source_rgba(fg.red, fg.green, fg.blue, .08)
             cr.move_to(self.PAD, y); cr.line_to(w - self.PAD, y); cr.stroke()
             cr.set_source_rgba(fg.red, fg.green, fg.blue, .55)
             cr.move_to(0, y + 4); cr.show_text(f"{pct} %")
         if self.temp:
-            x, _ = self._xy(self.temp, 0, w, h)
+            x = self._xy(self.temp, 0, w, h)[0]
             cr.set_source_rgba(fg.red, fg.green, fg.blue, .5)
             cr.set_dash([3, 3]); cr.move_to(x, self.PAD); cr.line_to(x, h - self.PAD); cr.stroke(); cr.set_dash([])
             cr.move_to(x + 4, self.PAD - 4); cr.show_text(f"{self.temp:.0f} °C")
@@ -212,7 +230,8 @@ class FanCurve(Gtk.DrawingArea):
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Kokpit", default_width=760, default_height=int(os.environ.get("KOKPIT_HEIGHT", 720)))
+        super().__init__(application=app, title="Kokpit", default_width=760,
+                         default_height=int(os.environ.get("KOKPIT_HEIGHT", 720)))
         self.updating = False
         self.reapplied_for = None
         self.mux_at_start = hw.wmi("gpu_mux_mode")
@@ -222,11 +241,12 @@ class Window(Adw.ApplicationWindow):
         switcher = Adw.ViewSwitcher(stack=stack, policy=Adw.ViewSwitcherPolicy.WIDE)
         header = Adw.HeaderBar(title_widget=switcher)
         menu = Gio.Menu()
-        menu.append("O aplikaci Kokpit", "app.about")
+        menu.append(_("About Kokpit"), "app.about")
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True,
-                                       tooltip_text="Hlavní nabídka"))
+                                       tooltip_text=_("Main menu")))
 
-        self.banner = Adw.Banner(title="Změna grafiky se projeví po restartu", button_label="Restartovat")
+        self.banner = Adw.Banner(title=_("The graphics change takes effect after a reboot"),
+                                 button_label=_("Reboot"))
         self.banner.connect("button-clicked", self.ask_reboot)
 
         bar = Adw.ViewSwitcherBar(stack=stack)
@@ -242,19 +262,19 @@ class Window(Adw.ApplicationWindow):
         bp.add_setter(bar, "reveal", True)
         self.add_breakpoint(bp)
 
-        stack.add_titled_with_icon(self.page_overview(), "prehled", "Přehled", "speedometer-symbolic")
+        stack.add_titled_with_icon(self.page_overview(), "overview", _("Overview"), "speedometer-symbolic")
         if hw.fan_curve_supported():
-            stack.add_titled_with_icon(self.page_fans(), "ventilatory", "Ventilátory", "weather-windy-symbolic")
+            stack.add_titled_with_icon(self.page_fans(), "fans", _("Fans"), "weather-windy-symbolic")
         if hw.nvidia_pci() or hw.wmi("dgpu_disable") is not None:
-            stack.add_titled_with_icon(self.page_gpu(), "grafika", "Grafika", "video-display-symbolic")
-        stack.add_titled_with_icon(self.page_system(), "system", "Zařízení", "preferences-system-symbolic")
+            stack.add_titled_with_icon(self.page_gpu(), "graphics", _("Graphics"), "video-display-symbolic")
+        stack.add_titled_with_icon(self.page_system(), "device", _("Device"), "preferences-system-symbolic")
         if os.environ.get("KOKPIT_PAGE"):
             stack.set_visible_child_name(os.environ["KOKPIT_PAGE"])
 
         self.refresh()
         GLib.timeout_add_seconds(2, self.refresh)
 
-    # ---------- pomocníci ----------
+    # ---------- helpers ----------
 
     def toast(self, text):
         self.toasts.add_toast(Adw.Toast(title=text, timeout=3))
@@ -264,24 +284,24 @@ class Window(Adw.ApplicationWindow):
             proc = Gio.Subprocess.new(hw.helper_argv(*args),
                                       Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE)
         except GLib.Error as e:
-            self.toast(f"Nepodařilo se spustit pomocníka: {e.message}")
+            self.toast(_("Could not start the helper: {error}").format(error=e.message))
             return
 
         def finished(p, res):
-            _, out, err = p.communicate_utf8_finish(res)
+            out, err = p.communicate_utf8_finish(res)[1:]
             ok = p.get_successful()
             if ok and ok_msg:
                 self.toast(ok_msg)
             elif not ok:
                 lines = (err or out or "").strip().splitlines()
-                self.toast(lines[-1] if lines else "Změnu se nepodařilo provést")
+                self.toast(lines[-1] if lines else _("The change could not be applied"))
             if done:
                 done(ok)
             self.refresh()
         proc.communicate_utf8_async(None, None, finished)
 
     def debounce(self, key, ms, fn):
-        """Posuvníky a číselníky – zapisujeme až po chvilce klidu, ne při každém pohybu."""
+        """Spin buttons and sliders: write only after a short pause, not on every step."""
         if self.timers.get(key):
             GLib.source_remove(self.timers[key])
 
@@ -295,12 +315,12 @@ class Window(Adw.ApplicationWindow):
     def group(title, desc=None):
         return Adw.PreferencesGroup(title=title, description=desc)
 
-    # ---------- Přehled ----------
+    # ---------- Overview ----------
 
     def page_overview(self):
         page = Adw.PreferencesPage(description=hw.model())
 
-        g = self.group("Režim výkonu", "Totéž přepíná Fn+F5 i nabídka baterie v GNOME.")
+        g = self.group(_("Performance mode"), _("Fn+F5 and the GNOME battery menu switch the same modes."))
         self.profile_chk = {}
         first = None
         for p in hw.profiles():
@@ -315,37 +335,38 @@ class Window(Adw.ApplicationWindow):
         self.limit_row = None
         b = hw.battery()
         if b:
-            g = self.group("Baterie")
-            self.bat_row = Adw.ActionRow(title="Stav")
+            g = self.group(_("Battery"))
+            self.bat_row = Adw.ActionRow(title=_("Status"))
             self.bat_lbl = value_label()
             self.bat_row.add_suffix(self.bat_lbl)
             g.add(self.bat_row)
             if b["health"]:
-                r = Adw.ActionRow(title="Zdraví baterie", subtitle="Kapacita oproti nové baterii")
+                r = Adw.ActionRow(title=_("Battery health"), subtitle=_("Capacity compared to a new battery"))
                 lbl = value_label()
                 lbl.set_label(f"{b['health']} %")
                 r.add_suffix(lbl)
                 g.add(r)
             if b["limit"] is not None:
                 self.limit_row = Adw.SpinRow.new_with_range(20, 100, 5)
-                self.limit_row.set_title("Nabíjet maximálně do (%)")
-                self.limit_row.set_subtitle("Když je notebook hlavně v zásuvce, 80 % prodlouží život baterie")
+                self.limit_row.set_title(_("Charge up to (%)"))
+                self.limit_row.set_subtitle(_("If the laptop is mostly plugged in, 80 % extends battery life"))
                 self.limit_row.connect("notify::value", self.on_limit)
                 g.add(self.limit_row)
-                once = Adw.ActionRow(title="Jednorázově nabít na 100 %",
-                                     subtitle="Po restartu se vrátí nastavený limit")
-                btn = self.once_btn = Gtk.Button(label="Nabít", valign=Gtk.Align.CENTER)
-                btn.connect("clicked", lambda *_: self.helper(
-                    "set", "charge_limit", "100", "--no-save", ok_msg="Nabíjím na 100 % do příštího restartu"))
-                once.add_suffix(btn)
+                once = Adw.ActionRow(title=_("Charge to 100 % once"),
+                                     subtitle=_("Your limit comes back after the next reboot"))
+                self.once_btn = Gtk.Button(label=_("Charge"), valign=Gtk.Align.CENTER)
+                self.once_btn.connect("clicked", lambda *a: self.helper(
+                    "set", "charge_limit", "100", "--no-save",
+                    ok_msg=_("Charging to 100 % until the next reboot")))
+                once.add_suffix(self.once_btn)
                 g.add(once)
             page.add(g)
 
-        g = self.group("Senzory")
+        g = self.group(_("Sensors"))
         self.sensor_lbl = {}
         s = hw.sensors()
-        rows = [("cpu", "Procesor"), ("igpu", "Integrovaná grafika")]
-        rows += [(f"fan_{f}", f"Ventilátor – {hw.FAN_NAMES.get(f, f).lower()}") for f in s["fans"]]
+        rows = [("cpu", _("CPU")), ("igpu", _("Integrated GPU"))]
+        rows += [(f"fan_{f}", hw.FAN_NAMES.get(f, f)) for f in s["fans"]]
         for key, title in rows:
             if key in s["temps"] or key.startswith("fan_"):
                 r = Adw.ActionRow(title=title)
@@ -361,23 +382,25 @@ class Window(Adw.ApplicationWindow):
         self.reapplied_for = p
         self.helper("set", "profile", p)
 
-    def on_limit(self, row, _p):
+    def on_limit(self, row, _pspec):
         if self.updating:
             return
         v = int(row.get_value())
         self.debounce("limit", 700, lambda: self.helper(
-            "set", "charge_limit", str(v), ok_msg=f"Baterie se bude nabíjet do {v} %"))
+            "set", "charge_limit", str(v), ok_msg=_("The battery will charge up to {limit} %").format(limit=v)))
 
-    # ---------- Ventilátory ----------
+    # ---------- Fans ----------
 
-    SLOTS_FILE = os.path.join(GLib.get_user_config_dir(), "kokpit", "sloty.json")
+    SLOTS_FILE = os.path.join(GLib.get_user_config_dir(), "kokpit", "slots.json")
 
     def load_slots(self):
-        try:
-            with open(self.SLOTS_FILE) as f:
-                return json.load(f)
-        except (OSError, ValueError):
-            return {}
+        for path in (self.SLOTS_FILE, os.path.join(os.path.dirname(self.SLOTS_FILE), "sloty.json")):
+            try:
+                with open(path) as f:
+                    return json.load(f)
+            except (OSError, ValueError):
+                continue
+        return {}
 
     def write_slots(self, slots):
         os.makedirs(os.path.dirname(self.SLOTS_FILE), exist_ok=True)
@@ -386,31 +409,30 @@ class Window(Adw.ApplicationWindow):
 
     def page_fans(self):
         page = Adw.PreferencesPage()
-        g = self.group("Ventilátory",
-                       "Každý režim výkonu má vlastní křivky. Kokpit je po přepnutí režimu znovu "
-                       "nahraje a obnoví je i po restartu.")
+        g = self.group(_("Fans"), _("Each performance mode has its own curves. Kokpit loads them again "
+                                    "after a mode change and restores them after a reboot."))
         self.fan_profile_ids = hw.profiles()
-        self.fan_profile = Adw.ComboRow(title="Režim", model=Gtk.StringList.new(
+        self.fan_profile = Adw.ComboRow(title=_("Mode"), model=Gtk.StringList.new(
             [hw.PROFILE_NAMES.get(p, (p,))[0] for p in self.fan_profile_ids]))
         if hw.profile() in self.fan_profile_ids:
             self.fan_profile.set_selected(self.fan_profile_ids.index(hw.profile()))
-        self.fan_profile.connect("notify::selected", lambda *_: self.load_profile_curves())
+        self.fan_profile.connect("notify::selected", lambda *a: self.load_profile_curves())
         g.add(self.fan_profile)
 
         self.fan_ids = [f for f in ("cpu", "gpu", "mid") if hw.fan_curve_live(f)[0]]
-        self.fan_choice = Adw.ComboRow(title="Ventilátor", model=Gtk.StringList.new(
+        self.fan_choice = Adw.ComboRow(title=_("Fan"), model=Gtk.StringList.new(
             [hw.FAN_NAMES[f] for f in self.fan_ids]))
-        self.fan_choice.connect("notify::selected", lambda *_: self.show_fan())
+        self.fan_choice.connect("notify::selected", lambda *a: self.show_fan())
         g.add(self.fan_choice)
 
-        self.fan_enabled = Adw.SwitchRow(title="Vlastní křivka",
-                                         subtitle="Vypnuto: otáčky řídí firmware podle továrního nastavení")
+        self.fan_enabled = Adw.SwitchRow(title=_("Custom curve"),
+                                         subtitle=_("Off: the firmware controls the fan with its factory curve"))
         self.fan_enabled.connect("notify::active", self.on_fan_switch)
         g.add(self.fan_enabled)
         page.add(g)
 
-        g = self.group("Křivka", "Táhni body myší. Čárkovaná čára je aktuální teplota procesoru.")
-        self.preset_row = Adw.ComboRow(title="Předvolba nebo slot")
+        g = self.group(_("Curve"), _("Drag the points. The dashed line is the current CPU temperature."))
+        self.preset_row = Adw.ComboRow(title=_("Preset or slot"))
         self.preset_row.connect("notify::selected", self.on_preset)
         g.add(self.preset_row)
         box = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"], margin_top=12)
@@ -419,14 +441,14 @@ class Window(Adw.ApplicationWindow):
         g.add(box)
 
         bar = Gtk.Box(spacing=8, margin_top=12)
-        save_slot = Gtk.Button(label="Uložit jako slot…",
-                               tooltip_text="Uloží křivky všech ventilátorů pod vlastním názvem")
+        save_slot = Gtk.Button(label=_("Save as slot…"),
+                               tooltip_text=_("Saves the curves of all fans under a name of your choice"))
         save_slot.connect("clicked", self.on_save_slot)
-        self.del_slot = Gtk.Button(label="Smazat slot", visible=False, css_classes=["destructive-action"])
+        self.del_slot = Gtk.Button(label=_("Delete slot"), visible=False, css_classes=["destructive-action"])
         self.del_slot.connect("clicked", self.on_delete_slot)
-        self.apply_btn = Gtk.Button(label="Použít", css_classes=["suggested-action"], sensitive=False,
+        self.apply_btn = Gtk.Button(label=_("Apply"), css_classes=["suggested-action"], sensitive=False,
                                     hexpand=True, halign=Gtk.Align.END)
-        self.apply_btn.connect("clicked", lambda *_: self.save_dirty())
+        self.apply_btn.connect("clicked", lambda *a: self.save_dirty())
         for w in (save_slot, self.del_slot, self.apply_btn):
             bar.append(w)
         g.add(bar)
@@ -439,7 +461,8 @@ class Window(Adw.ApplicationWindow):
         self.slots = self.load_slots()
         self.preset_items = [("custom", None)] + [("preset", n) for n in PRESETS] + \
                             [("slot", n) for n in sorted(self.slots)]
-        labels = ["Vlastní"] + list(PRESETS) + [f"Slot: {n}" for n in sorted(self.slots)]
+        labels = [_("Custom")] + [PRESET_NAMES[n] for n in PRESETS] + \
+                 [_("Slot: {name}").format(name=n) for n in sorted(self.slots)]
         self.updating = True
         self.preset_row.set_model(Gtk.StringList.new(labels))
         self.preset_row.set_selected(0)
@@ -453,9 +476,9 @@ class Window(Adw.ApplicationWindow):
         return self.fan_ids[self.fan_choice.get_selected()]
 
     def load_profile_curves(self):
-        """Načte křivky všech ventilátorů zvoleného režimu do editoru."""
+        """Load the curves of all fans of the selected mode into the editor."""
         saved = hw.saved_state().get("fan_curves", {}).get(self.sel_profile(), {})
-        self.edit = {f: [list(p) for p in (saved[f]["points"] if f in saved else PRESETS["Vyvážená"])]
+        self.edit = {f: [list(p) for p in (saved[f]["points"] if f in saved else PRESETS["balanced"])]
                      for f in self.fan_ids}
         self.enabled = {f: bool(f in saved and saved[f]["enabled"]) for f in self.fan_ids}
         self.dirty = set()
@@ -481,7 +504,7 @@ class Window(Adw.ApplicationWindow):
         self.curve.set_sensitive(True)
         self.apply_btn.set_sensitive(True)
 
-    def on_fan_switch(self, row, _p):
+    def on_fan_switch(self, row, _pspec):
         if self.updating:
             return
         fan, on = self.sel_fan(), row.get_active()
@@ -494,9 +517,9 @@ class Window(Adw.ApplicationWindow):
         else:
             self.dirty.discard(fan)
             self.apply_btn.set_sensitive(bool(self.dirty))
-            self.helper("fan-reset", self.sel_profile(), fan, ok_msg="Ventilátor řídí firmware")
+            self.helper("fan-reset", self.sel_profile(), fan, ok_msg=_("The firmware controls this fan now"))
 
-    def on_preset(self, row, _p):
+    def on_preset(self, row, _pspec):
         if self.updating:
             return
         kind, name = self.preset_items[row.get_selected()]
@@ -509,7 +532,7 @@ class Window(Adw.ApplicationWindow):
             for f in fans:
                 self.edit[f][:] = [list(p) for p in self.slots[name][f]]
             self.mark_dirty(fans)
-            self.toast(f"Slot „{name}“ načten pro všechny ventilátory – potvrď tlačítkem Použít")
+            self.toast(_("Slot “{name}” loaded for all fans. Press Apply to use it.").format(name=name))
         self.curve.queue_draw()
 
     def on_curve_edit(self):
@@ -529,21 +552,21 @@ class Window(Adw.ApplicationWindow):
         def run(i=0, ok=True):
             if not ok or i == len(todo):
                 if ok and todo:
-                    self.toast("Křivky použity" if prof == hw.profile() else "Křivky uloženy pro tento režim")
+                    self.toast(_("Curves applied") if prof == hw.profile() else _("Curves saved for this mode"))
                 return
             f = todo[i]
             self.helper("fan-curve", prof, f, json.dumps({"enabled": True, "points": self.edit[f]}),
                         done=lambda ok: run(i + 1, ok))
         run()
 
-    def on_save_slot(self, *_):
-        d = Adw.AlertDialog(heading="Uložit slot",
-                            body="Slot obsahuje křivky všech ventilátorů tak, jak jsou teď v editoru. "
-                                 "Načteš ho v nabídce Předvolba nebo slot.")
-        entry = Gtk.Entry(placeholder_text="Název, třeba Hraní nebo Noc", activates_default=True)
+    def on_save_slot(self, *a):
+        d = Adw.AlertDialog(heading=_("Save slot"),
+                            body=_("A slot holds the curves of all fans as they are in the editor now. "
+                                   "Load it from the Preset or slot menu."))
+        entry = Gtk.Entry(placeholder_text=_("Name, e.g. Gaming or Night"), activates_default=True)
         d.set_extra_child(entry)
-        d.add_response("cancel", "Zrušit")
-        d.add_response("save", "Uložit")
+        d.add_response("cancel", _("Cancel"))
+        d.add_response("save", _("Save"))
         d.set_response_appearance("save", Adw.ResponseAppearance.SUGGESTED)
         d.set_default_response("save")
         d.set_response_enabled("save", False)
@@ -557,11 +580,11 @@ class Window(Adw.ApplicationWindow):
             slots[name] = {f: self.edit[f] for f in self.fan_ids}
             self.write_slots(slots)
             self.fill_presets()
-            self.toast(f"Slot „{name}“ uložen")
+            self.toast(_("Slot “{name}” saved").format(name=name))
         d.connect("response", on_resp)
         d.present(self)
 
-    def on_delete_slot(self, *_):
+    def on_delete_slot(self, *a):
         kind, name = self.preset_items[self.preset_row.get_selected()]
         if kind != "slot":
             return
@@ -569,23 +592,23 @@ class Window(Adw.ApplicationWindow):
         slots.pop(name, None)
         self.write_slots(slots)
         self.fill_presets()
-        self.toast(f"Slot „{name}“ smazán")
+        self.toast(_("Slot “{name}” deleted").format(name=name))
 
-    # ---------- Grafika ----------
+    # ---------- Graphics ----------
 
     def page_gpu(self):
         page = Adw.PreferencesPage()
-        g = self.group("Režim grafiky")
+        g = self.group(_("Graphics mode"))
         self.gpu_chk = {}
         first = None
         modes = [
-            ("eco", "Eco", "Dedikovaná grafika je úplně vypnutá. Nejdelší výdrž na baterii."),
-            ("hybrid", "Hybridní", "Obraz kreslí integrovaná grafika, dedikovaná se zapne jen na hry."),
+            ("eco", _("Eco"), _("The dedicated GPU is completely off. Longest battery life.")),
+            ("hybrid", _("Hybrid"), _("The integrated GPU draws the screen, the dedicated one wakes up for games.")),
         ]
         if hw.wmi("gpu_mux_mode") is not None:
-            modes.append(("ultimate", "Jen dedikovaná (MUX)",
-                          "Displej je připojený přímo k NVIDII. Nejvíc FPS, vyšší spotřeba. "
-                          "Vyžaduje restart a ovladač NVIDIA."))
+            modes.append(("ultimate", _("dGPU only (MUX)"),
+                          _("The display is wired straight to the NVIDIA GPU. Most FPS, higher power draw. "
+                            "Needs a reboot and the NVIDIA driver.")))
         for key, title, sub in modes:
             row, chk = radio_row(title, sub, first)
             first = first or chk
@@ -594,20 +617,20 @@ class Window(Adw.ApplicationWindow):
             g.add(row)
         page.add(g)
 
-        g = self.group("Stav")
-        self.dgpu_row = Adw.ActionRow(title="Dedikovaná grafika NVIDIA")
+        g = self.group(_("Status"))
+        self.dgpu_row = Adw.ActionRow(title=_("NVIDIA dedicated GPU"))
         self.dgpu_lbl = value_label()
         self.dgpu_row.add_suffix(self.dgpu_lbl)
         g.add(self.dgpu_row)
-        self.hint_row = Adw.ActionRow(title="Grafika zbytečně bere energii", visible=False)
+        self.hint_row = Adw.ActionRow(title=_("The GPU is wasting power"), visible=False)
         self.hint_row.add_prefix(Gtk.Image(icon_name="dialog-warning-symbolic", css_classes=["warning"]))
-        hint_btn = Gtk.Button(label="Zapnout Eco", valign=Gtk.Align.CENTER)
-        hint_btn.connect("clicked", lambda *_: self.gpu_chk["eco"].set_active(True))
+        hint_btn = Gtk.Button(label=_("Turn on Eco"), valign=Gtk.Align.CENTER)
+        hint_btn.connect("clicked", lambda *a: self.gpu_chk["eco"].set_active(True))
         self.hint_row.add_suffix(hint_btn)
         g.add(self.hint_row)
         if hw.wmi("egpu_connected") == 1:
-            self.egpu = Adw.SwitchRow(title="Externí grafika XG Mobile")
-            self.egpu.connect("notify::active", lambda r, _: self.updating or self.helper(
+            self.egpu = Adw.SwitchRow(title=_("XG Mobile external GPU"))
+            self.egpu.connect("notify::active", lambda r, pspec: self.updating or self.helper(
                 "set", "egpu_enable", str(int(r.get_active()))))
             g.add(self.egpu)
         page.add(g)
@@ -615,18 +638,18 @@ class Window(Adw.ApplicationWindow):
             if hw.driver_manager_supported():
                 page.add(self.group_drivers())
             else:
-                g = self.group("Ovladač NVIDIA")
-                g.add(Adw.ActionRow(title="Správa ovladačů zatím funguje jen na Debianu 13",
-                                    subtitle="Na jiných distribucích nainstaluj ovladač jejich vlastním nástrojem."))
+                g = self.group(_("NVIDIA driver"))
+                g.add(Adw.ActionRow(title=_("Driver management currently works on Debian 13 only"),
+                                    subtitle=_("On other distributions, install the driver with their own tool.")))
                 page.add(g)
         return page
 
-    # ---------- ovladače NVIDIA ----------
+    # ---------- NVIDIA drivers ----------
 
     def group_drivers(self):
-        g = self.group("Ovladač NVIDIA",
-                       "Instaluje se jen z oficiálních zdrojů: z repozitáře NVIDIE nebo Debianu.")
-        self.drv_status = Adw.ActionRow(title="Teď")
+        g = self.group(_("NVIDIA driver"),
+                       _("Installed only from official sources: NVIDIA's or Debian's repository."))
+        self.drv_status = Adw.ActionRow(title=_("Now"))
         self.drv_lbl = value_label()
         self.drv_status.add_suffix(self.drv_lbl)
         g.add(self.drv_status)
@@ -640,23 +663,23 @@ class Window(Adw.ApplicationWindow):
                             css_classes=["caption", "success" if key == "nvidia-595" else
                                          "error" if key == "debian-550" else "warning"])
             row.add_suffix(tag)
-            chk.connect("toggled", lambda *_: self.update_driver_buttons())
+            chk.connect("toggled", lambda *a: self.update_driver_buttons())
             self.drv_chk[key] = chk
             g.add(row)
 
         info = Adw.ActionRow(title="nvdriver (QuixiAI)",
-                             subtitle="Komunitní ovladač, který odstraňuje softwarové zámky NVIDIE (limit relací "
-                                      "NVENC, P2P, vGPU). Verze 0.1 je dva týdny stará a na skutečném hardwaru "
-                                      "byla otestovaná jen na Tesla V100, proto ji Kokpit neinstaluje sám.")
-        info.add_suffix(Gtk.LinkButton(uri="https://github.com/QuixiAI/nvdriver", label="Projekt",
+                             subtitle=_("Community driver that removes NVIDIA's software locks (NVENC session "
+                                        "limit, P2P, vGPU). Version 0.1 is very new and has only been tested on "
+                                        "real hardware with a Tesla V100, so Kokpit does not install it."))
+        info.add_suffix(Gtk.LinkButton(uri="https://github.com/QuixiAI/nvdriver", label=_("Project"),
                                        valign=Gtk.Align.CENTER))
         g.add(info)
 
         buttons = Gtk.Box(spacing=8, halign=Gtk.Align.END, margin_top=12)
-        self.drv_remove = Gtk.Button(label="Odebrat ovladač")
-        self.drv_remove.connect("clicked", lambda *_: self.confirm_driver(None))
-        self.drv_install = Gtk.Button(label="Nainstalovat", css_classes=["suggested-action"])
-        self.drv_install.connect("clicked", lambda *_: self.confirm_driver(self.selected_driver()))
+        self.drv_remove = Gtk.Button(label=_("Remove driver"))
+        self.drv_remove.connect("clicked", lambda *a: self.confirm_driver(None))
+        self.drv_install = Gtk.Button(label=_("Install"), css_classes=["suggested-action"])
+        self.drv_install.connect("clicked", lambda *a: self.confirm_driver(self.selected_driver()))
         buttons.append(self.drv_remove)
         buttons.append(self.drv_install)
         g.add(buttons)
@@ -670,7 +693,7 @@ class Window(Adw.ApplicationWindow):
         st = self.drv_state
         sel = self.selected_driver()
         self.drv_install.set_sensitive(bool(sel) and sel != st["choice"])
-        self.drv_install.set_label("Přepnout" if st["installed"] else "Nainstalovat")
+        self.drv_install.set_label(_("Switch") if st["installed"] else _("Install"))
         self.drv_remove.set_visible(bool(st["installed"]))
 
     def refresh_driver(self):
@@ -678,50 +701,51 @@ class Window(Adw.ApplicationWindow):
         if st["loaded"]:
             text = st["loaded"]
         elif st["installed"]:
-            text = f"{st['installed']} (po restartu)"
+            text = _("{driver} (after reboot)").format(driver=st["installed"])
         else:
-            text = "Žádný ovladač"
+            text = _("No driver")
         self.drv_lbl.set_label(text)
         if st["choice"] in self.drv_chk:
             self.drv_chk[st["choice"]].set_active(True)
         self.update_driver_buttons()
 
     def confirm_driver(self, choice):
+        download = _("Adds NVIDIA's official repository, downloads about 500 MB and builds a kernel module.")
         texts = {
-            "nvidia-595": "Přidá oficiální repozitář NVIDIE, stáhne zhruba 500 MB a zkompiluje modul jádra. "
-                          "Aktualizace zůstanou ve větvi 595.",
-            "nvidia-latest": "Přidá oficiální repozitář NVIDIE, stáhne zhruba 500 MB a zkompiluje modul jádra. "
-                             "Aktualizace půjdou vždy na nejnovější verzi.",
-            "nvk": "Odblokuje open-source ovladač nouveau. Případný ovladač NVIDIA odebere.",
-            "debian-550": "Zapne v systému repozitáře contrib a non-free a nainstaluje ovladač 550 z Debianu. "
-                          "Tahle větev už nedostává bezpečnostní opravy.",
-            None: "Odebere ovladač NVIDIA i repozitář, který Kokpit přidal. Grafika pak zůstane bez ovladače.",
+            "nvidia-595": download + " " + _("Updates stay on the 595 branch."),
+            "nvidia-latest": download + " " + _("Updates always go to the newest version."),
+            "nvk": _("Unblocks the open-source nouveau driver. Removes the NVIDIA driver if there is one."),
+            "debian-550": _("Enables the contrib and non-free repositories and installs Debian's 550 driver. "
+                            "This branch no longer gets security fixes."),
+            None: _("Removes the NVIDIA driver and the repository Kokpit added. "
+                    "The GPU will then have no driver."),
         }
-        title = "Odebrat ovladač?" if choice is None else \
-            f"Nainstalovat {dict((k, t) for k, t, *_ in hw.DRIVERS)[choice]}?"
-        d = Adw.AlertDialog(heading=title, body=texts[choice] + "\n\nZměna se projeví po restartu.")
-        d.add_response("cancel", "Zrušit")
-        d.add_response("ok", "Odebrat" if choice is None else "Nainstalovat")
+        names = {k: t for k, t, *rest in hw.DRIVERS}
+        title = _("Remove the driver?") if choice is None else \
+            _("Install {driver}?").format(driver=names[choice])
+        d = Adw.AlertDialog(heading=title, body=texts[choice] + "\n\n" + _("The change takes effect after a reboot."))
+        d.add_response("cancel", _("Cancel"))
+        d.add_response("ok", _("Remove") if choice is None else _("Install"))
         d.set_response_appearance("ok", Adw.ResponseAppearance.DESTRUCTIVE if choice is None
                                   else Adw.ResponseAppearance.SUGGESTED)
         d.connect("response", lambda d, r: r == "ok" and self.run_driver(choice))
         d.present(self)
 
     def run_driver(self, choice):
-        """Dlouhá operace – ukaž průběh a výpis apt, ať je vidět, co se děje."""
-        dlg = Adw.Dialog(title="Ovladač NVIDIA", content_width=560, content_height=460, can_close=False)
+        """Long operation: show progress and the apt log so it's clear what's happening."""
+        dlg = Adw.Dialog(title=_("NVIDIA driver"), content_width=560, content_height=460, can_close=False)
         tv = Adw.ToolbarView()
         tv.add_top_bar(Adw.HeaderBar(show_end_title_buttons=False))
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=12, margin_bottom=18,
                       margin_start=18, margin_end=18)
-        stage = Gtk.Label(label="Spouštím…", xalign=0, wrap=True, css_classes=["heading"])
+        stage = Gtk.Label(label=_("Starting…"), xalign=0, wrap=True, css_classes=["heading"])
         bar = Gtk.ProgressBar(pulse_step=0.08)
         log = Gtk.TextView(editable=False, monospace=True, cursor_visible=False, wrap_mode=Gtk.WrapMode.CHAR,
                            top_margin=6, bottom_margin=6, left_margin=6, right_margin=6)
         sw = Gtk.ScrolledWindow(child=log, vexpand=True, css_classes=["card"])
-        exp = Gtk.Expander(label="Podrobný výpis", child=sw, vexpand=True)
-        close = Gtk.Button(label="Zavřít", sensitive=False, halign=Gtk.Align.END)
-        reboot = Gtk.Button(label="Restartovat", visible=False, css_classes=["suggested-action"])
+        exp = Gtk.Expander(label=_("Details"), child=sw, vexpand=True)
+        close = Gtk.Button(label=_("Close"), sensitive=False, halign=Gtk.Align.END)
+        reboot = Gtk.Button(label=_("Reboot"), visible=False, css_classes=["suggested-action"])
         actions = Gtk.Box(spacing=8, halign=Gtk.Align.END)
         actions.append(close)
         actions.append(reboot)
@@ -729,8 +753,8 @@ class Window(Adw.ApplicationWindow):
             box.append(w)
         tv.set_content(box)
         dlg.set_child(tv)
-        close.connect("clicked", lambda *_: dlg.force_close())
-        reboot.connect("clicked", lambda *_: (dlg.force_close(), self.ask_reboot()))
+        close.connect("clicked", lambda *a: dlg.force_close())
+        reboot.connect("clicked", lambda *a: (dlg.force_close(), self.ask_reboot()))
         dlg.present(self)
 
         pulse = GLib.timeout_add(120, lambda: bar.pulse() or True)
@@ -739,14 +763,14 @@ class Window(Adw.ApplicationWindow):
             proc = Gio.Subprocess.new(hw.helper_argv(*args),
                                       Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE)
         except GLib.Error as e:
-            stage.set_label(f"Nepodařilo se spustit: {e.message}")
+            stage.set_label(_("Could not start: {error}").format(error=e.message))
             close.set_sensitive(True)
             return
         stream = Gio.DataInputStream.new(proc.get_stdout_pipe())
         buf = log.get_buffer()
 
         def on_line(s, res):
-            line, _ = s.read_line_finish_utf8(res)
+            line = s.read_line_finish_utf8(res)[0]
             if line is None:
                 proc.wait_async(None, on_exit)
                 return
@@ -762,7 +786,7 @@ class Window(Adw.ApplicationWindow):
             bar.set_fraction(1)
             ok = p.get_successful()
             if not ok:
-                stage.set_label("Nepovedlo se. Podrobnosti jsou ve výpisu.")
+                stage.set_label(_("It didn't work. See the details below."))
                 exp.set_expanded(True)
             close.set_sensitive(True)
             reboot.set_visible(ok)
@@ -786,7 +810,7 @@ class Window(Adw.ApplicationWindow):
             steps = [("gpu_mux", "1")] if cur == "ultimate" else [("dgpu_disable", "0")]
         elif key == "eco":
             if cur == "ultimate":
-                self.toast("Eco půjde zapnout po restartu v hybridním režimu")
+                self.toast(_("Eco can be turned on after rebooting into Hybrid mode"))
                 steps = [("gpu_mux", "1")]
             else:
                 steps = [("dgpu_disable", "1")]
@@ -797,13 +821,13 @@ class Window(Adw.ApplicationWindow):
             elif i < len(steps):
                 self.helper("set", *steps[i], done=lambda ok: run(i + 1, ok))
             else:
-                self.toast("Režim grafiky změněn")
+                self.toast(_("Graphics mode changed"))
 
         if any(s[0] == "gpu_mux" for s in steps):
-            d = Adw.AlertDialog(heading="Přepnout režim grafiky?",
-                                body="Změna MUX se projeví až po restartu počítače.")
-            d.add_response("cancel", "Zrušit")
-            d.add_response("ok", "Přepnout")
+            d = Adw.AlertDialog(heading=_("Switch graphics mode?"),
+                                body=_("The MUX change takes effect after the computer reboots."))
+            d.add_response("cancel", _("Cancel"))
+            d.add_response("ok", _("Switch"))
             d.set_response_appearance("ok", Adw.ResponseAppearance.SUGGESTED)
             d.connect("response", lambda d, r: run() if r == "ok" else self.refresh_gpu())
             d.present(self)
@@ -824,39 +848,39 @@ class Window(Adw.ApplicationWindow):
         self.hint_row.set_subtitle(st["hint"] or "")
         self.banner.set_revealed(hw.wmi("gpu_mux_mode") != self.mux_at_start)
 
-    def ask_reboot(self, *_):
-        d = Adw.AlertDialog(heading="Restartovat počítač?", body="Neuložená práce bude ztracena.")
-        d.add_response("cancel", "Zrušit")
-        d.add_response("reboot", "Restartovat")
+    def ask_reboot(self, *a):
+        d = Adw.AlertDialog(heading=_("Reboot the computer?"), body=_("Unsaved work will be lost."))
+        d.add_response("cancel", _("Cancel"))
+        d.add_response("reboot", _("Reboot"))
         d.set_response_appearance("reboot", Adw.ResponseAppearance.DESTRUCTIVE)
         d.connect("response", lambda d, r: r == "reboot" and Gio.Subprocess.new(
             ["systemctl", "reboot"], Gio.SubprocessFlags.NONE))
         d.present(self)
 
-    # ---------- Zařízení ----------
+    # ---------- Device ----------
 
     def page_system(self):
         page = Adw.PreferencesPage()
         self.kbd_row = None
         k = hw.kbd()
         if k:
-            g = self.group("Klávesnice")
+            g = self.group(_("Keyboard"))
             levels = KBD_LEVELS if k["max"] == 3 else [str(i) for i in range(k["max"] + 1)]
-            self.kbd_row = Adw.ComboRow(title="Podsvícení", model=Gtk.StringList.new(levels))
-            self.kbd_row.connect("notify::selected", lambda r, _: self.updating or self.helper(
+            self.kbd_row = Adw.ComboRow(title=_("Backlight"), model=Gtk.StringList.new(levels))
+            self.kbd_row.connect("notify::selected", lambda r, pspec: self.updating or self.helper(
                 "set", "kbd_brightness", str(r.get_selected())))
             g.add(self.kbd_row)
             page.add(g)
 
         self.switches = {}
-        g = self.group("Displej a zvuk")
+        g = self.group(_("Display and sound"))
         for key, title, sub in [
-            ("panel_od", "Overdrive displeje", "Rychlejší odezva pixelů, ostřejší pohyb ve hrách"),
-            ("boot_sound", "Zvuk při zapnutí", "Zvuk ROG při startu počítače"),
+            ("panel_od", _("Panel overdrive"), _("Faster pixel response, sharper motion in games")),
+            ("boot_sound", _("Boot sound"), _("The ROG sound when the computer starts")),
         ]:
             if hw.wmi(key) is not None:
                 r = Adw.SwitchRow(title=title, subtitle=sub)
-                r.connect("notify::active", lambda r, _, key=key: self.updating or self.helper(
+                r.connect("notify::active", lambda r, pspec, key=key: self.updating or self.helper(
                     "set", key, str(int(r.get_active()))))
                 self.switches[key] = r
                 g.add(r)
@@ -865,15 +889,17 @@ class Window(Adw.ApplicationWindow):
 
         self.spins = {}
         if hw.wmi("nv_dynamic_boost") is not None:
-            g = self.group("NVIDIA", "Projeví se jen s nainstalovaným ovladačem NVIDIA.")
+            g = self.group("NVIDIA", _("Only has an effect with the NVIDIA driver installed."))
             for key, title, sub, lo, hi in [
-                ("nv_dynamic_boost", "Dynamic Boost (W)", "Kolik wattů navíc si grafika smí vzít od procesoru", 5, 25),
-                ("nv_temp_target", "Cílová teplota (°C)", "Nad touto teplotou grafika zpomalí", 75, 87),
+                ("nv_dynamic_boost", _("Dynamic Boost (W)"),
+                 _("How many extra watts the GPU may take from the CPU"), 5, 25),
+                ("nv_temp_target", _("Temperature target (°C)"), _("Above this temperature the GPU slows down"),
+                 75, 87),
             ]:
                 r = Adw.SpinRow.new_with_range(lo, hi, 1)
                 r.set_title(title)
                 r.set_subtitle(sub)
-                r.connect("notify::value", lambda r, _, key=key: self.updating or self.debounce(
+                r.connect("notify::value", lambda r, pspec, key=key: self.updating or self.debounce(
                     key, 700, lambda: self.helper("set", key, str(int(r.get_value())))))
                 self.spins[key] = r
                 g.add(r)
@@ -881,27 +907,44 @@ class Window(Adw.ApplicationWindow):
 
         if keys.available():
             self.keys_group = self.group(
-                "Klávesové zkratky",
-                "Přiřaď akce klávesám ASUS, třeba klávese ROG, nebo libovolné kombinaci. "
-                "Fn+F5 přepíná režimy přímo ve firmwaru, ta se přiřadit nedá.")
-            add = Gtk.Button(icon_name="list-add-symbolic", tooltip_text="Přidat zkratku",
+                _("Key bindings"),
+                _("Assign actions to ASUS keys, such as the ROG key, or to any combination. "
+                  "Fn+F5 switches modes directly in the firmware and can't be assigned."))
+            add = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=_("Add a binding"),
                              css_classes=["flat"], valign=Gtk.Align.CENTER)
-            add.connect("clicked", lambda *_: self.shortcut_dialog())
+            add.connect("clicked", lambda *a: self.shortcut_dialog())
             self.keys_group.set_header_suffix(add)
             self.key_rows = []
             page.add(self.keys_group)
             self.refresh_keys()
 
-        g = self.group("Systém")
-        for title, val in [("Model", hw.model()), ("Jádro", os.uname().release),
-                           ("Uložené nastavení", "/etc/kokpit/state.json")]:
+        g = self.group(_("Application"))
+        codes = [code for code, name in i18n.LANGUAGES]
+        labels = [name or _("System default") for code, name in i18n.LANGUAGES]
+        lang_row = Adw.ComboRow(title=_("Language"), model=Gtk.StringList.new(labels))
+        current = i18n.chosen_language()
+        lang_row.set_selected(codes.index(current) if current in codes else 0)
+        lang_row.connect("notify::selected", lambda r, pspec: self.on_language(codes[r.get_selected()]))
+        g.add(lang_row)
+        page.add(g)
+
+        g = self.group(_("System"))
+        for title, val in [(_("Model"), hw.model()), (_("Kernel"), os.uname().release),
+                           (_("Saved settings"), "/etc/kokpit/state.json"), (_("Version"), VERSION)]:
             r = Adw.ActionRow(title=title, subtitle=val, subtitle_selectable=True,
                               css_classes=["property"])
             g.add(r)
         page.add(g)
         return page
 
-    # ---------- klávesové zkratky ----------
+    def on_language(self, code):
+        if code == i18n.chosen_language():
+            return
+        i18n.set_language(code)
+        # The whole UI is built in the chosen language, so simply start again.
+        os.execv(sys.executable, [sys.executable, os.path.realpath(__file__)])
+
+    # ---------- key bindings ----------
 
     def refresh_keys(self):
         for r in self.key_rows:
@@ -909,43 +952,44 @@ class Window(Adw.ApplicationWindow):
         self.key_rows = []
         bindings = keys.list_bindings()
         if not bindings:
-            r = Adw.ActionRow(title="Zatím žádné zkratky", subtitle="Přidej je tlačítkem +")
+            r = Adw.ActionRow(title=_("No bindings yet"), subtitle=_("Add one with the + button"))
             self.key_rows.append(r)
             self.keys_group.add(r)
         for b in bindings:
             r = Adw.ActionRow(title=keys.ACTION_NAMES.get(b["command"], b["command"]))
             r.add_suffix(Gtk.ShortcutLabel(accelerator=b["binding"], valign=Gtk.Align.CENTER,
-                                           disabled_text="Bez klávesy"))
-            rm = Gtk.Button(icon_name="user-trash-symbolic", tooltip_text="Odebrat",
+                                           disabled_text=_("No key")))
+            rm = Gtk.Button(icon_name="user-trash-symbolic", tooltip_text=_("Remove"),
                             css_classes=["flat"], valign=Gtk.Align.CENTER)
-            rm.connect("clicked", lambda _b, p=b["path"]: (keys.remove(p), self.refresh_keys()))
+            rm.connect("clicked", lambda btn, p=b["path"]: (keys.remove(p), self.refresh_keys()))
             r.add_suffix(rm)
             self.key_rows.append(r)
             self.keys_group.add(r)
 
     def shortcut_dialog(self):
-        dlg = Adw.Dialog(title="Nová zkratka", content_width=460)
+        dlg = Adw.Dialog(title=_("New binding"), content_width=460)
         tv = Adw.ToolbarView()
         header = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
-        cancel = Gtk.Button(label="Zrušit")
-        cancel.connect("clicked", lambda *_: dlg.close())
-        save = Gtk.Button(label="Přidat", css_classes=["suggested-action"], sensitive=False)
+        cancel = Gtk.Button(label=_("Cancel"))
+        cancel.connect("clicked", lambda *a: dlg.close())
+        save = Gtk.Button(label=_("Add"), css_classes=["suggested-action"], sensitive=False)
         header.pack_start(cancel)
         header.pack_end(save)
         tv.add_top_bar(header)
 
         page = Adw.PreferencesPage()
         g = Adw.PreferencesGroup()
-        key_row = Adw.ActionRow(title="Klávesa", subtitle="Stiskni klávesu nebo kombinaci…")
-        label = Gtk.ShortcutLabel(disabled_text="Čekám na stisk", valign=Gtk.Align.CENTER)
+        press = _("Press a key or a combination…")
+        key_row = Adw.ActionRow(title=_("Key"), subtitle=press)
+        label = Gtk.ShortcutLabel(disabled_text=_("Waiting for a key"), valign=Gtk.Align.CENTER)
         key_row.add_suffix(label)
-        again = Gtk.Button(label="Znovu", valign=Gtk.Align.CENTER, visible=False)
+        again = Gtk.Button(label=_("Again"), valign=Gtk.Align.CENTER, visible=False)
         key_row.add_suffix(again)
         g.add(key_row)
-        action = Adw.ComboRow(title="Akce", model=Gtk.StringList.new(
-            [n for _, n in keys.ACTIONS] + ["Vlastní příkaz…"]))
+        action = Adw.ComboRow(title=_("Action"), model=Gtk.StringList.new(
+            [name for cmd, name in keys.ACTIONS] + [_("Custom command…")]))
         g.add(action)
-        custom = Adw.EntryRow(title="Příkaz", visible=False)
+        custom = Adw.EntryRow(title=_("Command"), visible=False)
         g.add(custom)
         page.add(g)
         tv.set_content(page)
@@ -964,7 +1008,7 @@ class Window(Adw.ApplicationWindow):
                 return False
             mods &= Gtk.accelerator_get_default_mod_mask()
             if not Gtk.accelerator_valid(keyval, mods) and not Gdk.keyval_name(keyval).startswith("XF86"):
-                return True  # samotný modifikátor – čekáme dál
+                return True  # a modifier on its own: keep waiting
             state["accel"] = Gtk.accelerator_name(keyval, mods)
             state["capturing"] = False
             label.set_accelerator(state["accel"])
@@ -973,10 +1017,10 @@ class Window(Adw.ApplicationWindow):
             valid()
             return True
 
-        def recapture(*_):
+        def recapture(*a):
             state.update(accel=None, capturing=True)
             label.set_accelerator("")
-            key_row.set_subtitle("Stiskni klávesu nebo kombinaci…")
+            key_row.set_subtitle(press)
             again.set_visible(False)
             valid()
 
@@ -984,27 +1028,27 @@ class Window(Adw.ApplicationWindow):
         ctrl.connect("key-pressed", on_key)
         dlg.add_controller(ctrl)
         again.connect("clicked", recapture)
-        action.connect("notify::selected", lambda *_: (custom.set_visible(
+        action.connect("notify::selected", lambda *a: (custom.set_visible(
             action.get_selected() == len(keys.ACTIONS)), valid()))
-        custom.connect("changed", lambda *_: valid())
+        custom.connect("changed", lambda *a: valid())
 
-        def on_save(*_):
+        def on_save(*a):
             i = action.get_selected()
             cmd = keys.ACTIONS[i][0] if i < len(keys.ACTIONS) else custom.get_text().strip()
             keys.add(state["accel"], cmd)
             self.refresh_keys()
-            self.toast("Zkratka přidána")
+            self.toast(_("Binding added"))
             dlg.close()
         save.connect("clicked", on_save)
         dlg.present(self)
 
-    # ---------- obnovování ----------
+    # ---------- refresh ----------
 
     def refresh(self):
         s = hw.sensors()
         for key, lbl in self.sensor_lbl.items():
             if key.startswith("fan_"):
-                lbl.set_label(f"{s['fans'].get(key[4:], 0)} ot/min")
+                lbl.set_label(_("{rpm} RPM").format(rpm=s["fans"].get(key[4:], 0)))
             elif key in s["temps"]:
                 lbl.set_label(f"{s['temps'][key]:.0f} °C")
         b = s["battery"]
@@ -1040,18 +1084,19 @@ class Window(Adw.ApplicationWindow):
         return True
 
     def reapply_curves(self, prof):
-        """Profil přepnutý jinudy (Fn+F5, GNOME) – firmware zahodí vlastní křivky, nahrajeme je znovu."""
+        """Mode switched elsewhere (Fn+F5, GNOME): the firmware drops custom curves, so load them again."""
         if prof == self.reapplied_for:
             return
         self.reapplied_for = prof
         curves = hw.saved_state().get("fan_curves", {}).get(prof, {})
         if any(c.get("enabled") and not hw.fan_curve_live(f)[1] for f, c in curves.items()):
-            self.helper("set", "profile", prof, "--no-save", ok_msg="Vlastní křivky ventilátorů znovu nahrány")
+            self.helper("set", "profile", prof, "--no-save", ok_msg=_("Custom fan curves loaded again"))
 
 
 class App(Adw.Application):
     def __init__(self):
-        flags = Gio.ApplicationFlags.NON_UNIQUE if os.environ.get("KOKPIT_PAGE") else Gio.ApplicationFlags.DEFAULT_FLAGS
+        flags = Gio.ApplicationFlags.NON_UNIQUE if os.environ.get("KOKPIT_PAGE") \
+            else Gio.ApplicationFlags.DEFAULT_FLAGS
         super().__init__(application_id=APP_ID, flags=flags)
         about = Gio.SimpleAction(name="about")
         about.connect("activate", self.on_about)
@@ -1060,14 +1105,16 @@ class App(Adw.Application):
     def do_activate(self):
         (self.get_active_window() or Window(self)).present()
 
-    def on_about(self, *_):
+    def on_about(self, *a):
         Adw.AboutDialog(
             application_name="Kokpit", version=VERSION, application_icon="computer-symbolic",
-            developer_name="Přispěvatelé projektu Kokpit", license_type=Gtk.License.GPL_3_0,
-            comments="Ovládání herních notebooků ASUS na Linuxu. Bez služeb na pozadí, "
-                     "bez reklam a bez telemetrie.",
+            developer_name=_("Kokpit contributors"), license_type=Gtk.License.GPL_3_0,
+            website="https://github.com/Cocoooooonut/kokpit",
+            issue_url="https://github.com/Cocoooooonut/kokpit/issues",
+            comments=_("Control center for ASUS gaming laptops on Linux. "
+                       "No background services, no ads, no telemetry."),
         ).present(self.get_active_window())
 
 
 if __name__ == "__main__":
-    sys.exit(App().run(sys.argv))
+    sys.exit(App().run([sys.argv[0]]))
