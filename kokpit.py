@@ -191,6 +191,7 @@ class FanCurve(Gtk.DrawingArea):
                          margin_start=12, margin_end=12)
         self.points = [list(p) for p in PRESETS["balanced"]]
         self.others = []
+        self.faint = False
         self.temp = None
         self.drag = None
         self.on_change, self.on_commit = on_change, on_commit
@@ -239,7 +240,7 @@ class FanCurve(Gtk.DrawingArea):
         else:
             accent = Gdk.RGBA()
             accent.parse("#3584e4")
-        alpha = 1 if self.get_sensitive() else .35
+        alpha = 1 if self.get_sensitive() and not self.faint else .35
         cr.set_line_width(1)
         cr.set_font_size(11)
         for t in range(30, 111, 10):
@@ -261,11 +262,15 @@ class FanCurve(Gtk.DrawingArea):
             cr.move_to(x + 4, self.PAD - 6); cr.show_text(f"{self.temp:.0f} °C")
         # other fans, faded
         cr.set_line_width(1.5)
-        for pts in self.others:
-            cr.set_source_rgba(fg.red, fg.green, fg.blue, .25 * alpha)
+        for name, pts in self.others:
+            cr.set_source_rgba(fg.red, fg.green, fg.blue, .3 * alpha)
             for i, (t, p) in enumerate(pts):
                 cr.line_to(*self._xy(t, p, w, h)) if i else cr.move_to(*self._xy(t, p, w, h))
             cr.stroke()
+            x, y = self._xy(*pts[-1], w, h)
+            cr.set_source_rgba(fg.red, fg.green, fg.blue, .55 * alpha)
+            cr.move_to(min(x + 6, w - 120), max(y + 4, 12))
+            cr.show_text(name)
         # the fan being edited
         cr.set_source_rgba(accent.red, accent.green, accent.blue, alpha)
         cr.set_line_width(2.5)
@@ -493,8 +498,7 @@ class Window(Adw.ApplicationWindow):
         g.add(self.fan_enabled)
         page.add(g)
 
-        self.curve_group = group(_("Curves"), _("Drag a point and let go: the change applies right away. "
-                                                "The dashed line is the current CPU temperature."))
+        self.curve_group = group(_("Curves"), _("Drag a point and let go: the change applies right away."))
         self.curve_group.set_header_suffix(self.fan_menu_button())
 
         self.fan_buttons = {}
@@ -508,6 +512,9 @@ class Window(Adw.ApplicationWindow):
             tabs.append(b)
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.append(tabs)
+        self.fan_status = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, margin_top=8,
+                                    margin_start=12, margin_end=12, css_classes=["dim-label"])
+        box.append(self.fan_status)
         self.curve = FanCurve(on_change=lambda: None, on_commit=self.on_curve_commit)
         box.append(self.curve)
         card = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
@@ -567,11 +574,21 @@ class Window(Adw.ApplicationWindow):
 
     def load_profile_curves(self):
         """Load the curves of all fans of the selected mode."""
-        saved = hw.saved_state().get("fan_curves", {}).get(self.sel_profile(), {})
-        self.edit = {f: [list(p) for p in (saved[f]["points"] if f in saved else PRESETS["balanced"])]
-                     for f in self.fan_ids}
+        st = hw.saved_state()
+        saved = st.get("fan_curves", {}).get(self.sel_profile(), {})
+        factory = st.get("factory_curves", {}).get(self.sel_profile(), {})
+        self.edit, self.fan_kind = {}, {}
+        for f in self.fan_ids:
+            if f in saved and saved[f].get("enabled"):
+                pts, kind = saved[f]["points"], "custom"
+            elif f in factory:
+                pts, kind = factory[f], "factory"
+            else:
+                pts, kind = PRESETS["balanced"], "unknown"
+            self.edit[f] = [list(p) for p in pts]
+            self.fan_kind[f] = kind
         self.last_applied = self.snapshot()
-        on = any(f in saved and saved[f]["enabled"] for f in self.fan_ids)
+        on = "custom" in self.fan_kind.values()
         self.updating = True
         self.fan_enabled.set_active(on)
         self.updating = False
@@ -581,7 +598,16 @@ class Window(Adw.ApplicationWindow):
     def show_fan(self, fan):
         self.sel_fan_id = fan
         self.curve.points = self.edit[fan]
-        self.curve.others = [self.edit[f] for f in self.fan_ids if f != fan]
+        self.curve.others = [(hw.FAN_NAMES[f], self.edit[f]) for f in self.fan_ids
+                             if f != fan and self.fan_kind[f] != "unknown"]
+        self.curve.faint = self.fan_kind[fan] == "unknown"
+        self.curve.temp = hw.sensors()["temps"].get("cpu") if fan == "cpu" else None
+        self.fan_status.set_label({
+            "custom": _("Custom curve"),
+            "factory": _("Factory curve from the firmware. Drag a point to make your own."),
+            "unknown": _("The factory curve for this mode isn't known yet: Kokpit reads it when the laptop "
+                         "starts in this mode. The line is only a starting point for your own curve."),
+        }[self.fan_kind[fan]])
         self.curve.queue_draw()
 
     def snapshot(self):
@@ -602,6 +628,9 @@ class Window(Adw.ApplicationWindow):
             if not ok:
                 return
             if i == len(fans):
+                for f in fans:
+                    self.fan_kind[f] = "custom"
+                self.show_fan(self.sel_fan_id)
                 self.last_applied = self.snapshot()
                 if msg:
                     self.toast(msg if prof == hw.profile() else _("Curves saved for this mode"),
@@ -626,6 +655,7 @@ class Window(Adw.ApplicationWindow):
                 if ok and i < len(self.fan_ids):
                     self.helper("fan-reset", prof, self.fan_ids[i], done=lambda ok: run(i + 1, ok))
                 elif ok:
+                    self.load_profile_curves()
                     self.toast(_("The firmware controls the fans now"))
             run()
 
@@ -1371,7 +1401,7 @@ class Window(Adw.ApplicationWindow):
         self.updating = False
 
         if hasattr(self, "curve"):
-            self.curve.temp = s["temps"].get("cpu")
+            self.curve.temp = s["temps"].get("cpu") if self.sel_fan_id == "cpu" else None
             self.curve.queue_draw()
             for f, btn in self.fan_buttons.items():
                 rpm = s["fans"].get(f)
