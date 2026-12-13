@@ -14,7 +14,7 @@ msgstr ""
 msgid "Cool"
 msgstr ""
 
-#: kokpit.py:139 hw.py:185
+#: kokpit.py:139 hw.py:175
 msgid "Off"
 msgstr ""
 
@@ -22,7 +22,7 @@ msgstr ""
 msgid "Low"
 msgstr ""
 
-#: kokpit.py:139 hw.py:116
+#: kokpit.py:139 hw.py:106
 msgid "Medium"
 msgstr ""
 
@@ -34,7 +34,7 @@ msgstr ""
 msgid "Adds NVIDIA's official repository, downloads about 500 MB and builds a kernel module."
 msgstr ""
 
-#: kokpit.py:1370
+#: kokpit.py:1340
 msgid "Press a key or a combination…"
 msgstr ""
 
@@ -62,7 +62,7 @@ msgstr ""
 msgid "Device"
 msgstr ""
 
-#: kokpit.py:400 kokpit.py:497 kokpit.py:1096
+#: kokpit.py:400 kokpit.py:497
 msgid "Performance mode"
 msgstr ""
 
@@ -102,7 +102,7 @@ msgstr ""
 msgid "All fans use this curve"
 msgstr ""
 
-#: kokpit.py:729 kokpit.py:892 kokpit.py:1018 kokpit.py:994 kokpit.py:1361
+#: kokpit.py:729 kokpit.py:892 kokpit.py:1018 kokpit.py:994 kokpit.py:1331
 msgid "Cancel"
 msgstr ""
 
@@ -150,23 +150,23 @@ msgstr ""
 msgid "Built-in display"
 msgstr ""
 
-#: kokpit.py:1127
+#: kokpit.py:1097
 msgid "Colours"
 msgstr ""
 
-#: kokpit.py:1167
+#: kokpit.py:1137
 msgid "Colour profile changed"
 msgstr ""
 
-#: kokpit.py:1248
+#: kokpit.py:1218
 msgid "Application"
 msgstr ""
 
-#: kokpit.py:1258
+#: kokpit.py:1228
 msgid "System"
 msgstr ""
 
-#: kokpit.py:52 kokpit.py:1259
+#: kokpit.py:52 kokpit.py:1229
 msgid "Model"
 msgstr ""
 
@@ -326,7 +326,7 @@ msgstr ""
 msgid "Updates always go to the newest version."
 msgstr ""
 
-#: kokpit.py:893 kokpit.py:1350
+#: kokpit.py:893 kokpit.py:1320
 msgid "Remove"
 msgstr ""
 
@@ -350,131 +350,111 @@ msgstr ""
 msgid "Unsaved work will be lost."
 msgstr ""
 
-#: kokpit.py:1074
-msgid "Touch and rotation"
-msgstr ""
-
-#: kokpit.py:1091
-msgid "When folded into a tablet"
-msgstr ""
-
-#: kokpit.py:1092
-msgid "GNOME already rotates the screen and shows the on-screen keyboard"
-msgstr ""
-
-#: kokpit.py:1099
-msgid "Turn off keyboard backlight"
-msgstr ""
-
-#: kokpit.py:1100
-msgid "The keyboard faces the table. It lights up again when you fold back."
-msgstr ""
-
-#: kokpit.py:1117
+#: kokpit.py:1087
 msgid "Refresh rate changed"
 msgstr ""
 
-#: kokpit.py:1119 kokpit.py:1048
+#: kokpit.py:1089 kokpit.py:1048
 msgid "The display setting could not be changed"
 msgstr ""
 
-#: kokpit.py:1131
+#: kokpit.py:1101
 msgid "Accurate colours need a profile for your panel, for example from a calibration. GNOME before version 49 applies only its calibration curves."
 msgstr ""
 
-#: kokpit.py:1133
+#: kokpit.py:1103
 msgid "Accurate colours need a profile for your panel, for example from a calibration."
 msgstr ""
 
-#: kokpit.py:1170
+#: kokpit.py:1140
 msgid "ICC colour profiles"
 msgstr ""
 
-#: kokpit.py:1175
+#: kokpit.py:1145
 msgid "Import an ICC profile"
 msgstr ""
 
-#: kokpit.py:1197
+#: kokpit.py:1167
 msgid "Keyboard"
 msgstr ""
 
-#: kokpit.py:1209
+#: kokpit.py:1179
 msgid "Sound"
 msgstr ""
 
-#: kokpit.py:1219
+#: kokpit.py:1189
 msgid "Only has an effect with the NVIDIA driver installed."
 msgstr ""
 
-#: kokpit.py:1237
+#: kokpit.py:1207
 msgid "Key bindings"
 msgstr ""
 
-#: kokpit.py:1238
+#: kokpit.py:1208
 msgid "Assign actions to ASUS keys, such as the ROG key, or to any combination. Fn+F5 switches modes directly in the firmware and can't be assigned."
 msgstr ""
 
-#: kokpit.py:1250
+#: kokpit.py:1220
 msgid "System default"
 msgstr ""
 
-#: kokpit.py:1251
+#: kokpit.py:1221
 msgid "Language"
 msgstr ""
 
-#: kokpit.py:1259
+#: kokpit.py:1229
 msgid "Kernel"
 msgstr ""
 
-#: kokpit.py:1260
+#: kokpit.py:1230
 msgid "Saved settings"
 msgstr ""
 
-#: kokpit.py:1260
+#: kokpit.py:1230
 msgid "Version"
 msgstr ""
 
-#: kokpit.py:1277
+#: kokpit.py:1247
 msgid "Effect"
 msgstr ""
 
-#: kokpit.py:1281
+#: kokpit.py:1251
 msgid "Colour"
 msgstr ""
 
-#: kokpit.py:1290
+#: kokpit.py:1260
 msgid "Speed"
 msgstr ""
 
-#: kokpit.py:1358
+#: kokpit.py:1328
 msgid "New binding"
 msgstr ""
 
-#: kokpit.py:1363
+#: kokpit.py:1333
 msgid "Add"
 msgstr ""
 
-#: kokpit.py:1371
+#: kokpit.py:1341
 msgid "Key"
 msgstr ""
 
-#: kokpit.py:1372
+#: kokpit.py:1342
 msgid "Waiting for a key"
 msgstr ""
 
-#: kokpit.py:1374
+#: kokpit.py:1344
 msgid "Again"
 msgstr ""
 
-#: kokpit.py:1377
+#: kokpit.py:1347
 msgid "Action"
 msgstr ""
 
-#: kokpit.py:1380
+#: kokpit.py:1350
 msgid "Command"
 msgstr ""
 
-#: kokpit.py:1428
+#: kokpit.py:1398
 msgid "Binding added"
 msgstr ""
 
@@ -566,87 +546,91 @@ msgstr ""
 msgid "Faster pixel response, sharper motion in games"
 msgstr ""
 
-#: kokpit.py:1135
+#: kokpit.py:1073
+msgid "Touch and rotation"
+msgstr ""
+
+#: kokpit.py:1105
 msgid "Native (no profile)"
 msgstr ""
 
-#: kokpit.py:1136
+#: kokpit.py:1106
 msgid "Colour profile"
 msgstr ""
 
-#: kokpit.py:1139
+#: kokpit.py:1109
 msgid "Import an ICC profile…"
 msgstr ""
 
-#: kokpit.py:1146
+#: kokpit.py:1116
 msgid "Night Light"
 msgstr ""
 
-#: kokpit.py:1146
+#: kokpit.py:1116
 msgid "Warmer colours in the evening, easier on the eyes"
 msgstr ""
 
-#: kokpit.py:1149
+#: kokpit.py:1119
 msgid "Warmth"
 msgstr ""
 
-#: kokpit.py:1183
+#: kokpit.py:1153
 msgid "Profile imported. Reopen Kokpit to see it in the list."
 msgstr ""
 
-#: kokpit.py:1185
+#: kokpit.py:1155
 msgid "The profile could not be imported"
 msgstr ""
 
-#: kokpit.py:1210
+#: kokpit.py:1180
 msgid "Boot sound"
 msgstr ""
 
-#: kokpit.py:1210
+#: kokpit.py:1180
 msgid "The ROG sound when the computer starts"
 msgstr ""
 
-#: kokpit.py:1221
+#: kokpit.py:1191
 msgid "Dynamic Boost (W)"
 msgstr ""
 
-#: kokpit.py:1222
+#: kokpit.py:1192
 msgid "How many extra watts the GPU may take from the CPU"
 msgstr ""
 
-#: kokpit.py:1223
+#: kokpit.py:1193
 msgid "Temperature target (°C)"
 msgstr ""
 
-#: kokpit.py:1223
+#: kokpit.py:1193
 msgid "Above this temperature the GPU slows down"
 msgstr ""
 
-#: kokpit.py:1240
+#: kokpit.py:1210
 msgid "Add a binding"
 msgstr ""
 
-#: kokpit.py:1314
+#: kokpit.py:1284
 msgid "When the keyboard lights up"
 msgstr ""
 
-#: kokpit.py:1342
+#: kokpit.py:1312
 msgid "No bindings yet"
 msgstr ""
 
-#: kokpit.py:1342
+#: kokpit.py:1312
 msgid "Add one with the + button"
 msgstr ""
 
-#: kokpit.py:1484
+#: kokpit.py:1454
 msgid "Custom fan curves loaded again"
 msgstr ""
 
-#: kokpit.py:56 kokpit.py:1439 kokpit.py:1472
+#: kokpit.py:56 kokpit.py:1409 kokpit.py:1442
 msgid "{rpm} RPM"
 msgstr ""
 
-#: kokpit.py:79 kokpit-helper:138
+#: kokpit.py:79 kokpit-helper:135
 msgid "Keyboard backlight not found"
 msgstr ""
 
@@ -682,27 +666,27 @@ msgstr ""
 msgid "Graphics mode changed"
 msgstr ""
 
-#: kokpit.py:1076
+#: kokpit.py:1074
 msgid "Rotation lock"
 msgstr ""
 
-#: kokpit.py:1077
+#: kokpit.py:1075
 msgid "Keep the screen orientation when you turn the laptop into tablet or tent mode"
 msgstr ""
 
-#: kokpit.py:1200
+#: kokpit.py:1170
 msgid "Brightness"
 msgstr ""
 
-#: kokpit.py:1347
+#: kokpit.py:1317
 msgid "ROG key"
 msgstr ""
 
-#: kokpit.py:1349
+#: kokpit.py:1319
 msgid "No key"
 msgstr ""
 
-#: kokpit.py:1512
+#: kokpit.py:1482
 msgid "Kokpit contributors"
 msgstr ""
 
@@ -758,19 +742,15 @@ msgstr ""
 msgid "Eco can be turned on after rebooting into Hybrid mode"
 msgstr ""
 
-#: kokpit.py:1097
-msgid "Don't change"
-msgstr ""
-
-#: kokpit.py:1378
+#: kokpit.py:1348
 msgid "Custom command…"
 msgstr ""
 
-#: kokpit.py:1504
+#: kokpit.py:1474
 msgid "The ROG key now opens Kokpit. You can change it on the Device page."
 msgstr ""
 
-#: kokpit.py:1517
+#: kokpit.py:1487
 msgid "Unofficial and not affiliated with ASUS or NVIDIA. Provided without any warranty: it changes firmware settings and installs drivers, so use it at your own risk."
 msgstr ""
 
@@ -782,15 +762,7 @@ msgstr ""
 msgid "The battery will charge up to {limit} %"
 msgstr ""
 
-#: kokpit.py:1110
-msgid "Tablet mode actions on"
-msgstr ""
-
-#: kokpit.py:1110
-msgid "Tablet mode actions off"
-msgstr ""
-
-#: kokpit.py:1515
+#: kokpit.py:1485
 msgid "Control center for ASUS gaming laptops on Linux. No background services, no ads, no telemetry."
 msgstr ""
 
@@ -850,159 +822,159 @@ msgstr ""
 msgid "Unknown computer"
 msgstr ""
 
-#: hw.py:110
+#: hw.py:100
 msgid "Static"
 msgstr ""
 
-#: hw.py:111
+#: hw.py:101
 msgid "Breathing"
 msgstr ""
 
-#: hw.py:112
+#: hw.py:102
 msgid "Pulse"
 msgstr ""
 
-#: hw.py:113
+#: hw.py:103
 msgid "Colour cycle"
 msgstr ""
 
-#: hw.py:114
+#: hw.py:104
 msgid "Rainbow wave"
 msgstr ""
 
-#: hw.py:116
+#: hw.py:106
 msgid "Slow"
 msgstr ""
 
-#: hw.py:116
+#: hw.py:106
 msgid "Fast"
 msgstr ""
 
-#: hw.py:118
+#: hw.py:108
 msgid "While starting up"
 msgstr ""
 
-#: hw.py:119
+#: hw.py:109
 msgid "While on"
 msgstr ""
 
-#: hw.py:120
+#: hw.py:110
 msgid "While asleep"
 msgstr ""
 
-#: hw.py:120
+#: hw.py:110
 msgid "Uses a little battery"
 msgstr ""
 
-#: hw.py:121
+#: hw.py:111
 msgid "While shutting down"
 msgstr ""
 
-#: hw.py:185
+#: hw.py:175
 msgid "One backlight zone, like a regular display"
 msgstr ""
 
-#: hw.py:186
+#: hw.py:176
 msgid "Multi-zone"
 msgstr ""
 
-#: hw.py:186
+#: hw.py:176
 msgid "Hundreds of zones dim separately: deep blacks, best for HDR"
 msgstr ""
 
-#: hw.py:187
+#: hw.py:177
 msgid "Multi-zone strong"
 msgstr ""
 
-#: hw.py:187
+#: hw.py:177
 msgid "Stronger dimming, more contrast, more visible halos"
 msgstr ""
 
-#: hw.py:284
+#: hw.py:274
 msgid "NVIDIA 595"
 msgstr ""
 
-#: hw.py:284
+#: hw.py:274
 msgid "Recommended"
 msgstr ""
 
-#: hw.py:285
+#: hw.py:275
 msgid "Official driver with open kernel modules from NVIDIA's repository for Debian 13. Stable branch with the December security fix (CVE-2026-65152)."
 msgstr ""
 
-#: hw.py:287
+#: hw.py:277
 msgid "NVIDIA latest"
 msgstr ""
 
-#: hw.py:287
+#: hw.py:277
 msgid "Slightly experimental"
 msgstr ""
 
-#: hw.py:288
+#: hw.py:278
 msgid "Newest version from NVIDIA's repository. New features first, but security fixes sometimes only arrive in the next release."
 msgstr ""
 
-#: hw.py:290
+#: hw.py:280
 msgid "NVK (open source)"
 msgstr ""
 
-#: hw.py:290
+#: hw.py:280
 msgid "Experimental"
 msgstr ""
 
-#: hw.py:291
+#: hw.py:281
 msgid "Fully open nouveau and NVK driver from Mesa, nothing from third-party sources. Vulkan works, but games run slower and there is no CUDA or NVENC."
 msgstr ""
 
-#: hw.py:293
+#: hw.py:283
 msgid "Debian 550"
 msgstr ""
 
-#: hw.py:293
+#: hw.py:283
 msgid "Not recommended"
 msgstr ""
 
-#: hw.py:294
+#: hw.py:284
 msgid "The only driver straight from Debian's repository. According to the Debian wiki it is no longer maintained and has known security issues."
 msgstr ""
 
-#: hw.py:203
+#: hw.py:193
 msgid "None"
 msgstr ""
 
-#: hw.py:205
+#: hw.py:195
 msgid "Off (Eco)"
 msgstr ""
 
-#: hw.py:209
+#: hw.py:199
 msgid "On, no driver"
 msgstr ""
 
-#: hw.py:210
+#: hw.py:200
 msgid "Without a driver it can't go to sleep and drains the battery."
 msgstr ""
 
-#: hw.py:86
+#: hw.py:76
 msgid "Charging"
 msgstr ""
 
-#: hw.py:86
+#: hw.py:76
 msgid "On battery"
 msgstr ""
 
-#: hw.py:86
+#: hw.py:76
 msgid "Full"
 msgstr ""
 
-#: hw.py:87
+#: hw.py:77
 msgid "Not charging (limit)"
 msgstr ""
 
-#: hw.py:213
+#: hw.py:203
 msgid "Active ({driver})"
 msgstr ""
 
-#: hw.py:212
+#: hw.py:202
 msgid "Sleeping ({driver})"
 msgstr ""
 
@@ -1022,119 +994,115 @@ msgstr ""
 msgid "Toggle panel overdrive"
 msgstr ""
 
-#: kokpit-helper:573
+#: kokpit-helper:478
 msgid "Installing the driver (this can take several minutes, a kernel module is being built)"
 msgstr ""
 
-#: kokpit-helper:592
+#: kokpit-helper:497
 msgid "Updating the initramfs"
 msgstr ""
 
-#: kokpit-helper:597
+#: kokpit-helper:502
 msgid "Done. The driver will start working after a reboot."
 msgstr ""
 
-#: kokpit-helper:609
+#: kokpit-helper:514
 msgid "Driver removed. This takes effect after a reboot."
 msgstr ""
 
-#: kokpit-helper:131
+#: kokpit-helper:128
 msgid "Charge limit is not supported"
 msgstr ""
 
-#: kokpit-helper:151
+#: kokpit-helper:148
 msgid "Turn off Eco mode first, otherwise the screen would stay black after a reboot."
 msgstr ""
 
-#: kokpit-helper:204
+#: kokpit-helper:201
 msgid "No ASUS RGB keyboard found"
 msgstr ""
 
-#: kokpit-helper:261
+#: kokpit-helper:258
 msgid "Speed must be low, med or high"
 msgstr ""
 
-#: kokpit-helper:263
+#: kokpit-helper:260
 msgid "Colour must be RRGGBB"
 msgstr ""
 
-#: kokpit-helper:272
+#: kokpit-helper:269
 msgid "This keyboard doesn't support lighting per power state"
 msgstr ""
 
-#: kokpit-helper:312
+#: kokpit-helper:309
 msgid "A curve must have 8 points"
 msgstr ""
 
-#: kokpit-helper:418 kokpit-helper:438
-msgid "This laptop doesn't report a tablet mode"
-msgstr ""
-
-#: kokpit-helper:512
+#: kokpit-helper:417
 msgid "Removing the current NVIDIA driver"
 msgstr ""
 
-#: kokpit-helper:533
+#: kokpit-helper:438
 msgid "Adding NVIDIA's official repository"
 msgstr ""
 
-#: kokpit-helper:566
+#: kokpit-helper:471
 msgid "Driver management currently supports Debian 13 only."
 msgstr ""
 
-#: kokpit-helper:159
+#: kokpit-helper:156
 msgid "Eco can't be turned on in dGPU-only (MUX) mode."
 msgstr ""
 
-#: kokpit-helper:162
+#: kokpit-helper:159
 msgid "A driver is using the dedicated GPU right now. Close games and apps running on it, or reboot, then turn on Eco."
 msgstr ""
 
-#: kokpit-helper:317
+#: kokpit-helper:314
 msgid "Curve points must be in order (neither temperature nor speed may go down)"
 msgstr ""
 
-#: kokpit-helper:571
+#: kokpit-helper:476
 msgid "Installing: {choice}"
 msgstr ""
 
-#: kokpit-helper:95
+#: kokpit-helper:92
 msgid "Value {value} is out of range {lo}–{hi}"
 msgstr ""
 
-#: kokpit-helper:115 kokpit-helper:441
+#: kokpit-helper:112
 msgid "Profile must be one of: {choices}"
 msgstr ""
 
-#: kokpit-helper:177
+#: kokpit-helper:174
 msgid "Mini-LED mode must be one of: {choices}"
 msgstr ""
 
-#: kokpit-helper:259
+#: kokpit-helper:256
 msgid "Unknown lighting effect: {mode}"
 msgstr ""
 
-#: kokpit-helper:493
+#: kokpit-helper:398
 msgid "Command failed ({code}): {cmd}"
 msgstr ""
 
-#: kokpit-helper:630 kokpit-helper:645
+#: kokpit-helper:535 kokpit-helper:550
 msgid "Fan must be cpu, gpu or mid"
 msgstr ""
 
-#: kokpit-helper:93
+#: kokpit-helper:90
 msgid "Invalid number: {value}"
 msgstr ""
 
-#: kokpit-helper:621
+#: kokpit-helper:526
 msgid "Unknown setting: {key}"
 msgstr ""
 
-#: kokpit-helper:720
+#: kokpit-helper:621
 msgid "Write error: {error}"
 msgstr ""
 
-#: kokpit-helper:686
+#: kokpit-helper:587
 msgid "Drivers can only be installed by kokpit-driver-helper (requires the admin password)."
 msgstr ""
 

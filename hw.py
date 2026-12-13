@@ -58,16 +58,6 @@ def profiles():
     return choices.split() if choices else []
 
 
-def tablet_supported():
-    """True if the laptop reports folding into a tablet (input switch SW_TABLET_MODE)."""
-    import re
-    for block in (_read(ROOT + "/proc/bus/input/devices", "") or "").split("\n\n"):
-        sw = re.search(r"^B: SW=([0-9a-f]+)", block, re.M)
-        if sw and int(sw.group(1), 16) & 0x2:
-            return True
-    return False
-
-
 def profile():
     return _read(ROOT + "/sys/firmware/acpi/platform_profile")
 
