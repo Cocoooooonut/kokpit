@@ -9,6 +9,7 @@ Usage:
   kokpit-helper [--lang CODE] fan-curve PROFILE FAN JSON   (JSON: {"enabled":bool,"points":[[t,p]*8]})
   kokpit-helper [--lang CODE] fan-reset PROFILE FAN
   kokpit-helper [--lang CODE] aura MODE RRGGBB SPEED       (MODE: static|breathe|pulse|cycle|wave)
+  kokpit-helper [--lang CODE] aura-probe                   (asks the keyboard what backlight it has)
   kokpit-helper [--lang CODE] aura-power BOOT AWAKE SLEEP SHUTDOWN   (each 0 or 1)
   kokpit-helper restore                                    (run by systemd at boot)
   kokpit-driver-helper [--lang CODE] driver nvidia-595|nvidia-latest|nvk|debian-550
@@ -16,6 +17,7 @@ Usage:
 """
 import gettext
 import glob
+import fcntl
 import json
 import os
 import re
@@ -168,7 +170,7 @@ AURA_MODES = {"static": 0, "breathe": 1, "cycle": 2, "wave": 3, "pulse": 10}
 AURA_SPEEDS = {"low": 0xe1, "med": 0xeb, "high": 0xf5}
 
 
-def aura_device():
+def find_aura():
     for h in sorted(glob.glob(ROOT + "/sys/class/hidraw/hidraw*")):
         hid_id = ""
         for line in read(h + "/device/uevent").splitlines():
@@ -180,7 +182,11 @@ def aura_device():
         with open(h + "/device/report_descriptor", "rb") as f:
             if b"\x85\x5d" in f.read():
                 return "/dev/" + os.path.basename(h), parts[2][-4:]
-    die(_("No ASUS RGB keyboard found"))
+    return None
+
+
+def aura_device():
+    return find_aura() or die(_("No ASUS RGB keyboard found"))
 
 
 def aura_write(*packets):
@@ -191,6 +197,46 @@ def aura_write(*packets):
             os.write(fd, bytes(p).ljust(64, b"\0"))  # the 0x5d output report is 64 bytes
     finally:
         os.close(fd)
+
+
+AURA_QUERY = [0x5d, 0x05, 0x20, 0x31, 0x00, 0x20]
+AURA_TYPES = {0x02: "zones", 0x03: "per-key", 0x04: "single", 0x00: "single"}
+
+
+def aura_probe():
+    """Ask the keyboard what kind of backlight it has (the way G-Helper does it).
+
+    Returns e.g. {"type": "single", "raw": "5d0520..."} or None when the keyboard doesn't answer.
+    """
+    found = find_aura()
+    if not found:
+        return None
+    fd = os.open(found[0], os.O_RDWR)
+    try:
+        for p in ([0x5d, 0xb9], [0x5d, *b"ASUS Tech.Inc."], AURA_QUERY):
+            os.write(fd, bytes(p).ljust(64, b"\0"))
+        buf = bytearray(64)
+        buf[0] = 0x5d
+        hidiocgfeature = (3 << 30) | (len(buf) << 16) | (ord("H") << 8) | 0x07
+        fcntl.ioctl(fd, hidiocgfeature, buf, True)
+    finally:
+        os.close(fd)
+    if list(buf[:4]) != AURA_QUERY[:4]:
+        return None
+    return {"type": AURA_TYPES.get(buf[9], "unknown"), "raw": buf[:18].hex()}
+
+
+def remember_aura_type(st):
+    """Store the keyboard's backlight type for the app, which can't ask the keyboard without root."""
+    if "aura_keyboard" in st:
+        return
+    try:
+        info = aura_probe()
+    except OSError as e:
+        print(f"aura probe: {e}", file=sys.stderr)
+        return
+    if info:
+        st["aura_keyboard"] = info
 
 
 def aura_effect(mode, colour, speed):
@@ -500,7 +546,15 @@ def main(argv):
         aura_effect(*argv[1:])
         st = load_state()
         st["aura"] = {"mode": argv[1], "colour": argv[2].lower(), "speed": argv[3]}
+        remember_aura_type(st)
         save_state(st)
+    elif cmd == "aura-probe" and len(argv) == 1:
+        info = aura_probe()
+        print(json.dumps(info))
+        if info:
+            st = load_state()
+            st["aura_keyboard"] = info
+            save_state(st)
     elif cmd == "aura-power" and len(argv) == 5:
         aura_power(*argv[1:])
         st = load_state()
@@ -516,6 +570,7 @@ def main(argv):
         st = load_state()
         try:
             capture_factory_curves(st)
+            remember_aura_type(st)
             save_state(st)
         except (OSError, ValueError) as e:
             print(f"factory curves: {e}", file=sys.stderr)

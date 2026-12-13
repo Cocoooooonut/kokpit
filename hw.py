@@ -131,15 +131,22 @@ def aura_hidraw():
     return None
 
 
-# Boards whose keyboard backlight is a single zone: the whole keyboard shows one colour, so the
-# firmware can't draw a wave across it and shows a plain colour instead (tested on GV601RM).
+# Boards known to have a single-zone backlight, for when the keyboard hasn't been asked yet.
 SINGLE_ZONE_BOARDS = ("GV601R",)
 
 
 def aura_modes():
-    """The lighting effects this keyboard can actually show."""
-    board = (_read(ROOT + "/sys/class/dmi/id/board_name", "") or "").strip()
-    if board.startswith(SINGLE_ZONE_BOARDS):
+    """The lighting effects this keyboard can actually show.
+
+    A single-zone keyboard shows one colour at a time, so its firmware has no wave (it keeps the
+    previous colour; tested on GV601RM). The helper asks the keyboard for its backlight type at
+    boot, the way G-Helper does; until then a short list of known boards is used.
+    """
+    kind = saved_state().get("aura_keyboard", {}).get("type")
+    if kind is None:
+        board = (_read(ROOT + "/sys/class/dmi/id/board_name", "") or "").strip()
+        kind = "single" if board.startswith(SINGLE_ZONE_BOARDS) else "unknown"
+    if kind == "single":
         return [(m, name) for m, name in AURA_MODES if m != "wave"]
     return AURA_MODES
 

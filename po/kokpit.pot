@@ -14,7 +14,7 @@ msgstr ""
 msgid "Cool"
 msgstr ""
 
-#: kokpit.py:134 hw.py:168
+#: kokpit.py:134 hw.py:175
 msgid "Off"
 msgstr ""
 
@@ -618,7 +618,7 @@ msgstr ""
 msgid "{rpm} RPM"
 msgstr ""
 
-#: kokpit.py:79 kokpit-helper:121
+#: kokpit.py:79 kokpit-helper:123
 msgid "Keyboard backlight not found"
 msgstr ""
 
@@ -858,83 +858,83 @@ msgstr ""
 msgid "While shutting down"
 msgstr ""
 
-#: hw.py:168
+#: hw.py:175
 msgid "One backlight zone, like a regular display"
 msgstr ""
 
-#: hw.py:169
+#: hw.py:176
 msgid "Multi-zone"
 msgstr ""
 
-#: hw.py:169
+#: hw.py:176
 msgid "Hundreds of zones dim separately: deep blacks, best for HDR"
 msgstr ""
 
-#: hw.py:170
+#: hw.py:177
 msgid "Multi-zone strong"
 msgstr ""
 
-#: hw.py:170
+#: hw.py:177
 msgid "Stronger dimming, more contrast, more visible halos"
 msgstr ""
 
-#: hw.py:265
+#: hw.py:272
 msgid "NVIDIA 595"
 msgstr ""
 
-#: hw.py:265
+#: hw.py:272
 msgid "Recommended"
 msgstr ""
 
-#: hw.py:266
+#: hw.py:273
 msgid "Official driver with open kernel modules from NVIDIA's repository for Debian 13. Stable branch with the December security fix (CVE-2026-65152)."
 msgstr ""
 
-#: hw.py:268
+#: hw.py:275
 msgid "NVIDIA latest"
 msgstr ""
 
-#: hw.py:268
+#: hw.py:275
 msgid "Slightly experimental"
 msgstr ""
 
-#: hw.py:269
+#: hw.py:276
 msgid "Newest version from NVIDIA's repository. New features first, but security fixes sometimes only arrive in the next release."
 msgstr ""
 
-#: hw.py:271
+#: hw.py:278
 msgid "NVK (open source)"
 msgstr ""
 
-#: hw.py:271
+#: hw.py:278
 msgid "Experimental"
 msgstr ""
 
-#: hw.py:272
+#: hw.py:279
 msgid "Fully open nouveau and NVK driver from Mesa, nothing from third-party sources. Vulkan works, but games run slower and there is no CUDA or NVENC."
 msgstr ""
 
-#: hw.py:274
+#: hw.py:281
 msgid "Debian 550"
 msgstr ""
 
-#: hw.py:274
+#: hw.py:281
 msgid "Not recommended"
 msgstr ""
 
-#: hw.py:275
+#: hw.py:282
 msgid "The only driver straight from Debian's repository. According to the Debian wiki it is no longer maintained and has known security issues."
 msgstr ""
 
-#: hw.py:186
+#: hw.py:193
 msgid "Off (Eco)"
 msgstr ""
 
-#: hw.py:190
+#: hw.py:197
 msgid "On, no driver"
 msgstr ""
 
-#: hw.py:191
+#: hw.py:198
 msgid "Without a driver it can't go to sleep and drains the battery."
 msgstr ""
 
@@ -954,11 +954,11 @@ msgstr ""
 msgid "Not charging (limit)"
 msgstr ""
 
-#: hw.py:194
+#: hw.py:201
 msgid "Active ({driver})"
 msgstr ""
 
-#: hw.py:193
+#: hw.py:200
 msgid "Sleeping ({driver})"
 msgstr ""
 
@@ -978,115 +978,115 @@ msgstr ""
 msgid "Toggle panel overdrive"
 msgstr ""
 
-#: kokpit-helper:420
+#: kokpit-helper:466
 msgid "Installing the driver (this can take several minutes, a kernel module is being built)"
 msgstr ""
 
-#: kokpit-helper:183
-msgid "No ASUS RGB keyboard found"
-msgstr ""
-
-#: kokpit-helper:439
+#: kokpit-helper:485
 msgid "Updating the initramfs"
 msgstr ""
 
-#: kokpit-helper:444
+#: kokpit-helper:490
 msgid "Done. The driver will start working after a reboot."
 msgstr ""
 
-#: kokpit-helper:456
+#: kokpit-helper:502
 msgid "Driver removed. This takes effect after a reboot."
 msgstr ""
 
-#: kokpit-helper:114
+#: kokpit-helper:116
 msgid "Charge limit is not supported"
 msgstr ""
 
-#: kokpit-helper:134
+#: kokpit-helper:136
 msgid "Turn off Eco mode first, otherwise the screen would stay black after a reboot."
 msgstr ""
 
-#: kokpit-helper:200
+#: kokpit-helper:189
+msgid "No ASUS RGB keyboard found"
+msgstr ""
+
+#: kokpit-helper:246
 msgid "Speed must be low, med or high"
 msgstr ""
 
-#: kokpit-helper:202
+#: kokpit-helper:248
 msgid "Colour must be RRGGBB"
 msgstr ""
 
-#: kokpit-helper:211
+#: kokpit-helper:257
 msgid "This keyboard doesn't support lighting per power state"
 msgstr ""
 
-#: kokpit-helper:251
+#: kokpit-helper:297
 msgid "A curve must have 8 points"
 msgstr ""
 
-#: kokpit-helper:359
+#: kokpit-helper:405
 msgid "Removing the current NVIDIA driver"
 msgstr ""
 
-#: kokpit-helper:380
+#: kokpit-helper:426
 msgid "Adding NVIDIA's official repository"
 msgstr ""
 
-#: kokpit-helper:413
+#: kokpit-helper:459
 msgid "Driver management currently supports Debian 13 only."
 msgstr ""
 
-#: kokpit-helper:142
+#: kokpit-helper:144
 msgid "Eco can't be turned on in dGPU-only (MUX) mode."
 msgstr ""
 
-#: kokpit-helper:145
+#: kokpit-helper:147
 msgid "A driver is using the dedicated GPU right now. Close games and apps running on it, or reboot, then turn on Eco."
 msgstr ""
 
-#: kokpit-helper:256
+#: kokpit-helper:302
 msgid "Curve points must be in order (neither temperature nor speed may go down)"
 msgstr ""
 
-#: kokpit-helper:418
+#: kokpit-helper:464
 msgid "Installing: {choice}"
 msgstr ""
 
-#: kokpit-helper:85
+#: kokpit-helper:87
 msgid "Value {value} is out of range {lo}–{hi}"
 msgstr ""
 
-#: kokpit-helper:105
+#: kokpit-helper:107
 msgid "Profile must be one of: {choices}"
 msgstr ""
 
-#: kokpit-helper:160
+#: kokpit-helper:162
 msgid "Mini-LED mode must be one of: {choices}"
 msgstr ""
 
-#: kokpit-helper:198
+#: kokpit-helper:244
 msgid "Unknown lighting effect: {mode}"
 msgstr ""
 
-#: kokpit-helper:340
+#: kokpit-helper:386
 msgid "Command failed ({code}): {cmd}"
 msgstr ""
 
-#: kokpit-helper:477 kokpit-helper:492
+#: kokpit-helper:523 kokpit-helper:538
 msgid "Fan must be cpu, gpu or mid"
 msgstr ""
 
-#: kokpit-helper:83
+#: kokpit-helper:85
 msgid "Invalid number: {value}"
 msgstr ""
 
-#: kokpit-helper:468
+#: kokpit-helper:514
 msgid "Unknown setting: {key}"
 msgstr ""
 
-#: kokpit-helper:543
+#: kokpit-helper:598
 msgid "Write error: {error}"
 msgstr ""
 
-#: kokpit-helper:510
+#: kokpit-helper:564
 msgid "Drivers can only be installed by kokpit-driver-helper (requires the admin password)."
 msgstr ""
 
