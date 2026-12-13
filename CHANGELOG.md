@@ -11,6 +11,11 @@ command names or file formats; such changes are listed here.
 - Every change on GitHub is checked automatically: Python, translations, shell scripts, the command line
   on a machine without ASUS hardware, and installing and removing the .deb.
 - Machines without a dedicated GPU show "None" instead of "Off (Eco)".
+- Factory fan curves for every mode: Kokpit asks the firmware for them (writing 3 to `pwmN_enable`,
+  which makes the kernel read them again) when you switch to a mode, at boot, or with the new
+  "Read factory curves" button. The 0.2 approach only knew the mode the laptop started in.
+- Factory curves stay visible when custom curves are off; dragging a point turns custom curves on.
+- Medium-width windows show the page names in full, with icons above the names.
 
 ## 0.2.0 (2026-12-13)
 

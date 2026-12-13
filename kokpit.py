@@ -341,6 +341,8 @@ class Window(Adw.ApplicationWindow):
         narrow.add_setter(header, "title-widget", Gtk.Label(label="Kokpit", css_classes=["title"]))
         narrow.add_setter(bar, "reveal", True)
         middle = Adw.Breakpoint.new(Adw.BreakpointCondition.parse("max-width: 860sp"))
+        # Icons above the labels: five pages with their full names don't fit side by side here.
+        middle.add_setter(switcher, "policy", Adw.ViewSwitcherPolicy.NARROW)
         for bp in (middle, narrow):  # when several match, libadwaita applies the last one added
             for box in self.column_boxes:
                 bp.add_setter(box, "orientation", Gtk.Orientation.VERTICAL)
@@ -527,6 +529,10 @@ class Window(Adw.ApplicationWindow):
         self.fan_status = Gtk.Label(wrap=True, justify=Gtk.Justification.CENTER, margin_top=8,
                                     margin_start=12, margin_end=12, css_classes=["dim-label"])
         box.append(self.fan_status)
+        self.read_factory_btn = Gtk.Button(label=_("Read factory curves"), halign=Gtk.Align.CENTER,
+                                           margin_top=6, css_classes=["pill"], visible=False)
+        self.read_factory_btn.connect("clicked", self.on_read_factory)
+        box.append(self.read_factory_btn)
         self.curve = FanCurve(on_change=lambda: None, on_commit=self.on_curve_commit)
         box.append(self.curve)
         card = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
@@ -604,7 +610,6 @@ class Window(Adw.ApplicationWindow):
         self.updating = True
         self.fan_enabled.set_active(on)
         self.updating = False
-        self.curve_group.set_sensitive(on)
         self.show_fan(self.sel_fan_id)
 
     def show_fan(self, fan):
@@ -617,14 +622,24 @@ class Window(Adw.ApplicationWindow):
         status = {
             "custom": _("Custom curve"),
             "factory": _("Factory curve from the firmware. Drag a point to make your own."),
-            "unknown": _("The factory curve for this mode isn't known yet: Kokpit reads it when the laptop "
-                         "starts in this mode. The line is only a starting point for your own curve."),
+            "unknown": _("Kokpit hasn't read the factory curves of this mode yet. It does so when you "
+                         "switch to the mode, or now: the laptop goes through every mode for a moment."),
         }[self.fan_kind[fan]]
+        self.read_factory_btn.set_visible(self.fan_kind[fan] == "unknown")
         if fan == "mid":
             status += "\n" + _("This fan follows the dedicated graphics card's temperature, "
                                "so it stands still while the card sleeps.")
         self.fan_status.set_label(status)
         self.curve.queue_draw()
+
+    def on_read_factory(self, btn):
+        btn.set_sensitive(False)
+
+        def done(ok):
+            btn.set_sensitive(True)
+            if ok:
+                self.load_profile_curves()
+        self.helper("factory-curves", ok_msg=_("Factory curves read"), done=done)
 
     def snapshot(self):
         return {f: [list(p) for p in pts] for f, pts in self.edit.items()}
@@ -646,6 +661,9 @@ class Window(Adw.ApplicationWindow):
             if i == len(fans):
                 for f in fans:
                     self.fan_kind[f] = "custom"
+                self.updating = True
+                self.fan_enabled.set_active(True)  # dragging a factory curve turns custom curves on
+                self.updating = False
                 self.show_fan(self.sel_fan_id)
                 self.last_applied = self.snapshot()
                 if msg:
@@ -661,7 +679,6 @@ class Window(Adw.ApplicationWindow):
         if self.updating:
             return
         on = row.get_active()
-        self.curve_group.set_sensitive(on)
         if on:
             self.apply_curves(self.fan_ids, _("Custom curves on"))
         else:

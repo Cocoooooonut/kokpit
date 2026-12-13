@@ -8,6 +8,7 @@ Usage:
   kokpit-helper [--lang CODE] set KEY VALUE [--no-save]
   kokpit-helper [--lang CODE] fan-curve PROFILE FAN JSON   (JSON: {"enabled":bool,"points":[[t,p]*8]})
   kokpit-helper [--lang CODE] fan-reset PROFILE FAN
+  kokpit-helper [--lang CODE] factory-curves                (reads the factory curves of every mode)
   kokpit-helper [--lang CODE] aura MODE RRGGBB SPEED       (MODE: static|breathe|pulse|cycle|wave)
   kokpit-helper [--lang CODE] aura-probe                   (asks the keyboard what backlight it has)
   kokpit-helper [--lang CODE] aura-power BOOT AWAKE SLEEP SHUTDOWN   (each 0 or 1)
@@ -111,6 +112,13 @@ def set_profile(v):
         die(_("Profile must be one of: {choices}").format(choices=", ".join(choices)))
     write(path, v)
     time.sleep(0.3)  # after a profile change the firmware loads its own curves
+    st = load_state()
+    if v not in st.get("factory_curves", {}):
+        try:
+            read_factory_curves(st)
+            save_state(st)
+        except (OSError, ValueError) as e:
+            print(f"factory curves: {e}", file=sys.stderr)
     apply_fan_curves(v)
 
 
@@ -324,21 +332,21 @@ def apply_fan_curves(profile):
         write(f"{d}/pwm{idx}_enable", 1)
 
 
-def capture_factory_curves(st):
-    """Remember the firmware's own curves for the current mode.
+def read_factory_curves(st):
+    """Ask the firmware for its own curves of the current mode and remember them.
 
-    The kernel reads the factory curves only once, when the driver loads at boot, and does not
-    refresh them on a mode change or a reset. So this runs at boot only, before Kokpit writes
-    anything, and only when the mode is the one saved last time (the firmware and
-    power-profiles-daemon both start in that mode, so it is the mode the kernel read them for).
+    Writing 3 to pwmN_enable makes the kernel fetch the factory curve again for the current mode
+    (2 only switches back to it and keeps the points last read). That also drops a custom curve,
+    so callers apply the saved custom curves afterwards.
     """
     d = curve_dir()
-    prof = current_profile()
-    if not d or st.get("settings", {}).get("profile", prof) != prof:
+    if not d:
         return
+    prof = current_profile()
     for fan, idx in FANS.items():
-        if not os.path.exists(f"{d}/pwm{idx}_enable") or read(f"{d}/pwm{idx}_enable") == "1":
+        if not os.path.exists(f"{d}/pwm{idx}_enable"):
             continue
+        write(f"{d}/pwm{idx}_enable", 3)
         pts = [[int(read(f"{d}/pwm{idx}_auto_point{i}_temp")), int(read(f"{d}/pwm{idx}_auto_point{i}_pwm"))]
                for i in range(1, 9)]
         st.setdefault("factory_curves", {}).setdefault(prof, {})[fan] = pts
@@ -546,6 +554,17 @@ def main(argv):
         d = curve_dir()
         if d and profile == current_profile():
             write(f"{d}/pwm{FANS[fan]}_enable", 2)
+    elif cmd == "factory-curves" and len(argv) == 1:
+        # Visit every mode once to read its factory curves, then go back with the custom curves.
+        start = current_profile()
+        choices = read(ROOT + "/sys/firmware/acpi/platform_profile_choices").split()
+        for prof in choices + [start]:
+            write(ROOT + "/sys/firmware/acpi/platform_profile", prof)
+            time.sleep(0.3)
+            st = load_state()
+            read_factory_curves(st)
+            save_state(st)
+        apply_fan_curves(start)
     elif cmd == "aura" and len(argv) == 4:
         aura_effect(*argv[1:])
         st = load_state()
@@ -573,7 +592,7 @@ def main(argv):
     elif cmd == "restore":
         st = load_state()
         try:
-            capture_factory_curves(st)
+            read_factory_curves(st)
             remember_aura_type(st)
             save_state(st)
         except (OSError, ValueError) as e:
