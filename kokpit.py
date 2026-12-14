@@ -493,9 +493,9 @@ class Window(Adw.ApplicationWindow):
         self.fan_profile_ids = hw.profiles()
         self.fan_ids = [f for f in ("cpu", "gpu", "mid") if hw.fan_curve_live(f)[0]]
 
-        g = group(_("Fan control"))
+        g = group(_("Cooling and performance"))
         self.fan_profile = Adw.ComboRow(title=_("Performance mode"),
-                                        subtitle=_("Each mode has its own curves"),
+                                        subtitle=_("Each mode has its own settings below"),
                                         model=Gtk.StringList.new(
                                             [hw.PROFILE_NAMES.get(p, (p,))[0] for p in self.fan_profile_ids]))
         if hw.profile() in self.fan_profile_ids:
@@ -506,6 +506,15 @@ class Window(Adw.ApplicationWindow):
                                          subtitle=_("Off: the firmware controls the fans with its factory curves"))
         self.fan_enabled.connect("notify::active", self.on_fan_switch)
         g.add(self.fan_enabled)
+        self.boost_row = None
+        if hw.cpu_boost() is not None:
+            # Measured on a Ryzen 7 6800HS: boost off ran 32–42 °C cooler at the same load,
+            # at 3.2 instead of 3.9–4.3 GHz.
+            self.boost_row = Adw.SwitchRow(title=_("CPU boost"),
+                                           subtitle=_("Off: much cooler and quieter, "
+                                                      "about a fifth slower under heavy load"))
+            self.boost_row.connect("notify::active", self.on_boost)
+            g.add(self.boost_row)
         page.add(g)
 
         self.curve_group = group(_("Curves"), _("Drag a point and let go: the change applies right away."))
@@ -609,6 +618,8 @@ class Window(Adw.ApplicationWindow):
         on = "custom" in self.fan_kind.values()
         self.updating = True
         self.fan_enabled.set_active(on)
+        if self.boost_row:
+            self.boost_row.set_active(st.get("cpu_boost", {}).get(self.sel_profile(), True))
         self.updating = False
         self.show_fan(self.sel_fan_id)
 
@@ -674,6 +685,13 @@ class Window(Adw.ApplicationWindow):
             self.helper("fan-curve", prof, f, json.dumps({"enabled": True, "points": self.edit[f]}),
                         done=lambda ok: run(i + 1, ok))
         run()
+
+    def on_boost(self, row, _pspec):
+        if self.updating:
+            return
+        on = row.get_active()
+        self.helper("cpu-boost", self.sel_profile(), str(int(on)),
+                    ok_msg=_("CPU boost on") if on else _("CPU boost off"))
 
     def on_fan_switch(self, row, _pspec):
         if self.updating:
@@ -1449,9 +1467,12 @@ class Window(Adw.ApplicationWindow):
         if prof == self.reapplied_for:
             return
         self.reapplied_for = prof
-        curves = hw.saved_state().get("fan_curves", {}).get(prof, {})
-        if any(c.get("enabled") and not hw.fan_curve_live(f)[1] for f, c in curves.items()):
-            self.helper("set", "profile", prof, "--no-save", ok_msg=_("Custom fan curves loaded again"))
+        st = hw.saved_state()
+        curves = st.get("fan_curves", {}).get(prof, {})
+        boost = st.get("cpu_boost", {}).get(prof)
+        if any(c.get("enabled") and not hw.fan_curve_live(f)[1] for f, c in curves.items()) or \
+                (boost is not None and hw.cpu_boost() is not None and boost != hw.cpu_boost()):
+            self.helper("set", "profile", prof, "--no-save", ok_msg=_("Mode settings applied again"))
 
 
 class App(Adw.Application):

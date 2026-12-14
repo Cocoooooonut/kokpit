@@ -8,6 +8,7 @@ Usage:
   kokpit-helper [--lang CODE] set KEY VALUE [--no-save]
   kokpit-helper [--lang CODE] fan-curve PROFILE FAN JSON   (JSON: {"enabled":bool,"points":[[t,p]*8]})
   kokpit-helper [--lang CODE] fan-reset PROFILE FAN
+  kokpit-helper [--lang CODE] cpu-boost PROFILE 0|1          (CPU boost for a mode)
   kokpit-helper [--lang CODE] factory-curves                (reads the factory curves of every mode)
   kokpit-helper [--lang CODE] aura MODE RRGGBB SPEED       (MODE: static|breathe|pulse|cycle|wave)
   kokpit-helper [--lang CODE] aura-probe                   (asks the keyboard what backlight it has)
@@ -120,6 +121,17 @@ def set_profile(v):
         except (OSError, ValueError) as e:
             print(f"factory curves: {e}", file=sys.stderr)
     apply_fan_curves(v)
+    apply_cpu_boost(v)
+
+
+CPU_BOOST = "/sys/devices/system/cpu/cpufreq/boost"
+
+
+def apply_cpu_boost(profile):
+    """Turn CPU boost on or off as saved for this mode (left alone if never set)."""
+    want = load_state().get("cpu_boost", {}).get(profile)
+    if want is not None and os.path.exists(ROOT + CPU_BOOST):
+        write(ROOT + CPU_BOOST, int(bool(want)))
 
 
 def set_charge_limit(v):
@@ -565,6 +577,17 @@ def main(argv):
             read_factory_curves(st)
             save_state(st)
         apply_fan_curves(start)
+    elif cmd == "cpu-boost" and len(argv) == 3:
+        profile, value = argv[1], as_int(argv[2], 0, 1)
+        if not os.path.exists(ROOT + CPU_BOOST):
+            die(_("This CPU doesn't allow turning boost off"))
+        if profile not in read(ROOT + "/sys/firmware/acpi/platform_profile_choices").split():
+            die(_("Unknown mode: {mode}").format(mode=profile))
+        st = load_state()
+        st.setdefault("cpu_boost", {})[profile] = bool(value)
+        save_state(st)
+        if profile == current_profile():
+            apply_cpu_boost(profile)
     elif cmd == "aura" and len(argv) == 4:
         aura_effect(*argv[1:])
         st = load_state()
@@ -608,6 +631,7 @@ def main(argv):
                     print(f"{key}: {e}", file=sys.stderr)
         try:
             apply_fan_curves(current_profile())
+            apply_cpu_boost(current_profile())
         except OSError as e:
             print(f"fans: {e}", file=sys.stderr)
     else:

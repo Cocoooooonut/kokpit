@@ -58,6 +58,12 @@ def profiles():
     return choices.split() if choices else []
 
 
+def cpu_boost():
+    """True/False for CPU boost, or None if the CPU doesn't let it be switched."""
+    v = _read(ROOT + "/sys/devices/system/cpu/cpufreq/boost")
+    return None if v is None else v == "1"
+
+
 def profile():
     return _read(ROOT + "/sys/firmware/acpi/platform_profile")
 

@@ -16,6 +16,10 @@ command names or file formats; such changes are listed here.
   "Read factory curves" button. The 0.2 approach only knew the mode the laptop started in.
 - Factory curves stay visible when custom curves are off; dragging a point turns custom curves on.
 - Medium-width windows show the page names in full, with icons above the names.
+- CPU boost per performance mode (Fans page → Cooling and performance), like G-Helper. Measured on a
+  Ryzen 7 6800HS: with boost off the CPU ran 32–42 °C cooler at the same load (51 instead of 93 °C
+  on one core) with the fans at half speed, at 3.2 instead of 3.9–4.3 GHz. Applied on every mode
+  change made through Kokpit or noticed by it, and at boot.
 
 ## 0.2.0 (2026-12-13)
 
